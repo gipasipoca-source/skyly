@@ -28,7 +28,7 @@ public class MainActivity extends Activity {
     private Preview preview; private FrameLayout root, full; private ScrollView scroll; private final LinearLayout[] page = new LinearLayout[TABS.length]; private final FrameLayout[] slot = new FrameLayout[2];
     private FrameLayout header; private TextView big, small; private LinearLayout nav; private final LinearLayout[] navItem = new LinearLayout[TABS.length];
     private final View[] pick = new View[Land.NAMES.length]; private Button apply;
-    private TextView vPlace, vTime;
+    private TextView vPlace, vTime; private UpdateUi updates;
 
     private final class Preview extends View {
         final Scene scene = new Scene(false); private long last;
@@ -42,11 +42,11 @@ public class MainActivity extends Activity {
     private final Runnable tick = new Runnable() { @Override public void run() { refresh(); preview.postDelayed(this, 15000); } };
 
     @Override protected void onCreate(Bundle b) {
-        super.onCreate(b); dp = getResources().getDisplayMetrics().density; look = Look.of(this); tab = b == null ? 0 : Math.min(TABS.length - 1, b.getInt("tab"));
+        super.onCreate(b); dp = getResources().getDisplayMetrics().density; look = Look.of(this); updates = new UpdateUi(this, look); tab = b == null ? 0 : Math.min(TABS.length - 1, b.getInt("tab"));
         getWindow().setBackgroundDrawable(new ColorDrawable(look.bg));
         root = new FrameLayout(this); preview = new Preview(this); preview.setOnClickListener(v -> fullscreen(full.getVisibility() != View.VISIBLE));
         scroll = new ScrollView(this); scroll.setVerticalScrollBarEnabled(false); scroll.setClipToPadding(false);
-        FrameLayout pages = new FrameLayout(this); scroll.addView(pages); root.addView(scroll);
+        LinearLayout body = column(); FrameLayout pages = new FrameLayout(this); LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2); rp.bottomMargin = px(12); body.addView(updates.reminder(), rp); body.addView(pages); scroll.addView(body); root.addView(scroll);
         for (int i = 0; i < TABS.length; i++) { page[i] = column(); pages.addView(page[i]); }
         sfondi(page[0]); prova(page[1]); dettagli(page[2]);
 
@@ -64,13 +64,15 @@ public class MainActivity extends Activity {
 
         full = new FrameLayout(this); full.setBackgroundColor(0xff000000); full.setVisibility(View.GONE); full.setElevation(px(16)); root.addView(full);
         root.setOnApplyWindowInsetsListener((v, in) -> { insetTop = in.getSystemWindowInsetTop(); insetBottom = in.getSystemWindowInsetBottom(); measureHead(); return in; });
-        setContentView(root); bars(false); measureHead(); show(tab);
+        setContentView(root); bars(false); measureHead(); show(tab); updates.intent(getIntent());
     }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("tab", tab); }
     @Override public void onConfigurationChanged(android.content.res.Configuration c) { super.onConfigurationChanged(c); measureHead(); }
-    @Override protected void onResume() { super.onResume(); if (Look.of(this).signature() != look.signature()) { recreate(); return; } tick.run(); preview.invalidate(); }
-    @Override protected void onPause() { super.onPause(); preview.removeCallbacks(tick); }
-    @Override protected void onDestroy() { super.onDestroy(); preview.scene.close(); }
+    @Override protected void onResume() { super.onResume(); if (Look.of(this).signature() != look.signature()) { recreate(); return; } tick.run(); preview.invalidate(); updates.resume(); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); updates.intent(i); }
+    @Override protected void onStop() { super.onStop(); updates.stop(); }
+    @Override protected void onPause() { super.onPause(); updates.pause(); preview.removeCallbacks(tick); }
+    @Override protected void onDestroy() { super.onDestroy(); updates.destroy(); preview.scene.close(); }
     @SuppressWarnings("deprecation") @Override public void onBackPressed() { if (full.getVisibility() == View.VISIBLE) fullscreen(false); else super.onBackPressed(); }
 
     // --- struttura
@@ -139,10 +141,9 @@ public class MainActivity extends Activity {
         seg(c, Look.NAMES, 3, cur, i -> { Weather.prefs(this).edit().putString("theme", Look.IDS[i]).commit(); recreate(); });
         note(c, "Automatico segue il tema di Android. Amoled usa il nero puro. " + (Build.VERSION.SDK_INT >= DynamicColors.MIN_SDK ? "Dinamico prende i colori dallo sfondo del telefono." : "Dinamico richiede Android 12: su questo telefono è uguale ad Automatico.")); ((LinearLayout.LayoutParams) c.getChildAt(c.getChildCount() - 1).getLayoutParams()).topMargin = px(12);
         heading(p, "Lo sfondo"); LinearLayout r = rows(p); row(r, "Fotogrammi al secondo", false).setText("30"); row(r, "Con risparmio energetico", false).setText("10"); row(r, "A schermo spento", false).setText("fermo");
-        heading(p, "Informazioni"); r = rows(p); String v = "";
-        try { v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (PackageManager.NameNotFoundException e) { /* è questa app: c'è sempre */ }
-        row(r, "Versione", false).setText(v); row(r, "Dati meteo", false).setText("Open-Meteo.com, CC BY 4.0");  row(r, "Stazioni", false).setText("aviationweather.gov"); row(r, "Luci notturne", false).setText("NASA Earth Observatory");
-        LinearLayout q = card(p); note(q, "Il luogo resta sul telefono. A Open-Meteo arrivano solo le coordinate, arrotondate a circa dieci chilometri, e il nome della città quando la cerchi. Ad aviationweather.gov, che dice se piove davvero alla stazione vicina, arriva solo la zona.");
+        updates.card(p);
+        heading(p, "Informazioni"); r = rows(p); row(r, "Dati meteo", false).setText("Open-Meteo.com, CC BY 4.0");  row(r, "Stazioni", false).setText("aviationweather.gov"); row(r, "Luci notturne", false).setText("NASA Earth Observatory");
+        LinearLayout q = card(p); note(q, "Il luogo resta sul telefono. A Open-Meteo arrivano solo le coordinate, arrotondate a circa dieci chilometri, e il nome della città quando la cerchi. Ad aviationweather.gov, che dice se piove davvero alla stazione vicina, arriva solo la zona. A GitHub si chiede soltanto qual è l'ultima versione, senza inviare dati tuoi.");
         sostieni(p);
     }
 
@@ -155,7 +156,7 @@ public class MainActivity extends Activity {
         LinearLayout r = new LinearLayout(this); add(s, r, 16); String[] names = {"PayPal", "Ko-fi"}, urls = {SupportLinks.PAYPAL, SupportLinks.KOFI};
         for (int i = 0; i < names.length; i++) { final String url = urls[i]; LinearLayout.LayoutParams b = new LinearLayout.LayoutParams(0, px(52), 1); if (i > 0) b.leftMargin = px(12); r.addView(button(names[i], 1, v -> open(url)), b); }
     }
-    private void open(String url) {
+    void open(String url) {
         try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)); }
         catch (ActivityNotFoundException e) { toast("Nessun browser per aprire il link."); }
     }
@@ -173,9 +174,12 @@ public class MainActivity extends Activity {
     private void choose(Weather.Place p) { Weather.setPlace(this, p); refresh(); }
 
     // --- finestre
-    private Dialog dialog(String title, LinearLayout body) {
-        Dialog d = new Dialog(this, look.light ? android.R.style.Theme_DeviceDefault_Light_Dialog_NoActionBar : android.R.style.Theme_DeviceDefault_Dialog_NoActionBar); LinearLayout c = column(); c.setPadding(px(22), px(22), px(22), px(22)); c.setBackground(shape(look.card, look.radius, look.edge));
-        TextView t = text(title, 18, look.text); t.setTypeface(Typeface.DEFAULT_BOLD); t.setPadding(0, 0, 0, px(10)); c.addView(t); c.addView(body); d.setContentView(c); Window w = d.getWindow(); w.setBackgroundDrawable(new ColorDrawable(0)); w.setLayout(Math.min(px(420), getResources().getDisplayMetrics().widthPixels - px(40)), -2); return d;
+    Dialog dialog(String title, LinearLayout body) {
+        Dialog d = new Dialog(this, look.light ? android.R.style.Theme_DeviceDefault_Light_Dialog_NoActionBar : android.R.style.Theme_DeviceDefault_Dialog_NoActionBar); d.setContentView(frame(title, body)); Window w = d.getWindow(); w.setBackgroundDrawable(new ColorDrawable(0)); w.setLayout(Math.min(px(420), getResources().getDisplayMetrics().widthPixels - px(40)), -2); return d;
+    }
+    LinearLayout frame(String title, LinearLayout body) {
+        LinearLayout c = column(); c.setPadding(px(22), px(22), px(22), px(22)); c.setBackground(shape(look.card, look.radius, look.edge));
+        TextView t = text(title, 18, look.text); t.setTypeface(Typeface.DEFAULT_BOLD); t.setPadding(0, 0, 0, px(10)); c.addView(t); c.addView(body); return c;
     }
     private void askCity() {
         LinearLayout b = column(); EditText e = new EditText(this); e.setHint("Nome della città"); e.setTextColor(look.text); e.setHintTextColor(look.muted); e.setSingleLine(); e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS); e.setImeOptions(EditorInfo.IME_ACTION_SEARCH); e.setBackground(shape(look.track, 20, 0)); e.setPadding(px(18), px(14), px(18), px(14)); b.addView(e);
@@ -220,7 +224,7 @@ public class MainActivity extends Activity {
             final String name = n; runOnUiThread(() -> { if (!isDestroyed()) choose(new Weather.Place(name, l.getLatitude(), l.getLongitude())); });
         });
     }
-    @Override public void onRequestPermissionsResult(int q, String[] p, int[] g) { if (g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED) locate(); else toast("Va bene: scegli la città a mano."); }
+    @Override public void onRequestPermissionsResult(int q, String[] p, int[] g) { if (q == UpdateUi.ASK) { updates.paint(); return; } if (g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED) locate(); else toast("Va bene: scegli la città a mano."); }
 
     private void setWallpaper() {
         try { startActivity(new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, new ComponentName(this, StagioniService.class))); }
@@ -228,28 +232,29 @@ public class MainActivity extends Activity {
     }
 
     // --- mattoni dell'interfaccia
-    private interface Pick { void at(int i); }
-    private int px(float v) { return Math.round(v * dp); }
+    interface Pick { void at(int i); }
+    int px(float v) { return Math.round(v * dp); }
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
-    private LinearLayout column() { LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); return l; }
-    private TextView text(String s, float sp, int col) { TextView t = new TextView(this); t.setText(s); t.setTextSize(sp); t.setTextColor(col); return t; }
-    private GradientDrawable shape(int col, float r, int edge) { GradientDrawable g = new GradientDrawable(); g.setColor(col); g.setCornerRadius(r * dp); if (edge != 0) g.setStroke(Math.max(1, px(1)), edge); return g; }
-    private Drawable ripple(int col, float r) { return new RippleDrawable(ColorStateList.valueOf(look.sel), shape(col, r, 0), shape(0xffffffff, r, 0)); }
-    private void add(LinearLayout into, View v, int top) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, v instanceof Button ? px(52) : -2); p.topMargin = px(top); into.addView(v, p); }
-    private void heading(LinearLayout into, String s) { TextView t = text(s, 14, look.muted); t.setTypeface(Typeface.DEFAULT_BOLD); t.setPadding(px(22), px(8), px(22), px(9)); into.addView(t); }
-    private void label(LinearLayout into, String s) { TextView t = text(s, 15, look.label); add(into, t, 18); ((LinearLayout.LayoutParams) t.getLayoutParams()).bottomMargin = px(10); }
-    private void note(LinearLayout into, String s) { TextView t = text(s, 13, look.muted); t.setLineSpacing(0, 1.25f); add(into, t, 0); }
+    LinearLayout column() { LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); return l; }
+    TextView text(String s, float sp, int col) { TextView t = new TextView(this); t.setText(s); t.setTextSize(sp); t.setTextColor(col); return t; }
+    GradientDrawable shape(int col, float r, int edge) { GradientDrawable g = new GradientDrawable(); g.setColor(col); g.setCornerRadius(r * dp); if (edge != 0) g.setStroke(Math.max(1, px(1)), edge); return g; }
+    Drawable ripple(int col, float r) { return new RippleDrawable(ColorStateList.valueOf(look.sel), shape(col, r, 0), shape(0xffffffff, r, 0)); }
+    void add(LinearLayout into, View v, int top) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, v instanceof Button ? px(52) : -2); p.topMargin = px(top); into.addView(v, p); }
+    void heading(LinearLayout into, String s) { TextView t = text(s, 14, look.muted); t.setTypeface(Typeface.DEFAULT_BOLD); t.setPadding(px(22), px(8), px(22), px(9)); into.addView(t); }
+    void label(LinearLayout into, String s) { TextView t = text(s, 15, look.label); add(into, t, 18); ((LinearLayout.LayoutParams) t.getLayoutParams()).bottomMargin = px(10); }
+    void note(LinearLayout into, String s) { TextView t = text(s, 13, look.muted); t.setLineSpacing(0, 1.25f); add(into, t, 0); }
     private LinearLayout box(LinearLayout into, int pad) { LinearLayout c = column(); c.setBackground(shape(look.card, look.radius, look.edge)); c.setElevation(px(1)); c.setPadding(px(22), px(pad), px(22), px(pad)); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.bottomMargin = px(14); into.addView(c, p); return c; }
-    private LinearLayout card(LinearLayout into) { return box(into, 22); }
+    LinearLayout card(LinearLayout into) { return box(into, 22); }
     private LinearLayout rows(LinearLayout into) { return box(into, 6); }
     private TextView row(LinearLayout into, String name, boolean wrap) {
         if (into.getChildCount() > 0) { View l = new View(this); l.setBackgroundColor(look.line); into.addView(l, new LinearLayout.LayoutParams(-1, Math.max(1, px(1)))); }
         LinearLayout r = new LinearLayout(this); r.setPadding(0, px(16), 0, px(16)); r.setGravity(Gravity.CENTER_VERTICAL); r.addView(text(name, 15, look.label)); TextView b = text("", 15, look.accent); b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL)); b.setGravity(Gravity.END); b.setMaxLines(wrap ? 3 : 2); b.setEllipsize(TextUtils.TruncateAt.END); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1); p.leftMargin = px(14); r.addView(b, p); into.addView(r); return b;
     }
-    private Button button(String s, int kind, View.OnClickListener l) { // 1 pieno, 2 secondario
-        Button b = new Button(this); b.setText(s); b.setAllCaps(false); b.setTextSize(16); b.setTypeface(Typeface.DEFAULT_BOLD); b.setTextColor(kind == 1 ? look.onAccent : look.text); b.setBackground(ripple(kind == 1 ? look.accent : look.track, 26)); b.setStateListAnimator(null); b.setPadding(px(8), 0, px(8), 0); b.setOnClickListener(l); return b;
+    Button button(String s, int kind, View.OnClickListener l) { // 1 pieno, 2 secondario
+        Button b = new Button(this); b.setText(s); b.setAllCaps(false); b.setTextSize(16); b.setTypeface(Typeface.DEFAULT_BOLD); paintButton(b, kind); b.setStateListAnimator(null); b.setPadding(px(8), 0, px(8), 0); b.setOnClickListener(l); return b;
     }
-    private void seg(LinearLayout into, String[] names, int per, int sel, Pick on) { // selettore a pillola; va a capo quando le voci sono tante
+    void paintButton(Button b, int kind) { b.setTextColor(kind == 1 ? look.onAccent : look.text); b.setBackground(ripple(kind == 1 ? look.accent : look.track, 26)); }
+    void seg(LinearLayout into, String[] names, int per, int sel, Pick on) { // selettore a pillola; va a capo quando le voci sono tante
         LinearLayout box = column(); box.setBackground(shape(look.track, 22, 0)); box.setPadding(px(3), px(3), px(3), px(3)); TextView[] all = new TextView[names.length]; LinearLayout r = null;
         for (int i = 0; i < names.length; i++) { final int k = i; if (i % per == 0) { r = new LinearLayout(this); box.addView(r); }
             TextView t = text(names[i], 13, look.muted); t.setTypeface(Typeface.DEFAULT_BOLD); t.setGravity(Gravity.CENTER); t.setSingleLine(); t.setMinHeight(px(42)); t.setClickable(true); all[i] = t;

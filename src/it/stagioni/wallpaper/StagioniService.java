@@ -7,6 +7,8 @@ import android.service.wallpaper.WallpaperService;
 import android.view.SurfaceHolder;
 
 public class StagioniService extends WallpaperService {
+    /** Lo sfondo riparte con il telefono: qui si riprogramma il controllo degli aggiornamenti, che un riavvio cancella. */
+    @Override public void onCreate() { super.onCreate(); UpdateNotifier.sync(this); }
     @Override public Engine onCreateEngine() { return new E(); }
 
     private final class E extends Engine {
