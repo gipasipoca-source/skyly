@@ -16,6 +16,10 @@ final class World {
     static int kind(Context c) { int k = Weather.prefs(c).getInt("scene", 0); return k >= 0 && k < Land.NAMES.length ? k : 0; }
     static void setKind(Context c, int k) { Weather.prefs(c).edit().putInt("scene", k).apply(); }
 
+    /** Fotogrammi al secondo: 30 o 60, a scelta. */
+    static int fps(Context c) { return Weather.prefs(c).getInt("fps", 30) == 60 ? 60 : 30; }
+    static void setFps(Context c, int f) { Weather.prefs(c).edit().putInt("fps", f).apply(); }
+
     /** Colori che Android può usare per la sua tavolozza: cambiano solo con lo sfondo scelto e, dove conta, con la stagione. */
     static int[] palette(int kind, int day) {
         int s = day >= 75 && day < 150 ? 0 : day >= 150 && day < 265 ? 1 : day >= 265 && day < 335 ? 2 : 3; // primavera, estate, autunno, inverno

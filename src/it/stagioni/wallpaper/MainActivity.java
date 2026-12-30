@@ -34,7 +34,7 @@ public class MainActivity extends Activity {
         final Scene scene = new Scene(false); private long last;
         Preview(Context c) { super(c); setContentDescription("Anteprima dello sfondo. Tocca per vederla a tutto schermo."); }
         @Override protected void onSizeChanged(int w, int h, int ow, int oh) { if (w > 0 && h > 0) scene.resize(w, h); }
-        @Override protected void onDraw(Canvas c) { long n = SystemClock.uptimeMillis(); scene.draw(c, last == 0 ? .016f : (n - last) / 1000f); last = n; if (isShown()) postInvalidateDelayed(16); }
+        @Override protected void onDraw(Canvas c) { long n = SystemClock.uptimeMillis(); scene.draw(c, last == 0 ? .016f : (n - last) / 1000f); last = n; if (isShown()) { if (World.fps(MainActivity.this) == 60) postInvalidateOnAnimation(); else postInvalidateDelayed(28); } }
         @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); last = 0; invalidate(); }
         /** Il primo disegno può arrivare prima che la finestra sia visibile: qui l'animazione riparte comunque. */
         @Override public void onVisibilityAggregated(boolean v) { super.onVisibilityAggregated(v); if (v) { last = 0; invalidate(); } }
@@ -140,7 +140,10 @@ public class MainActivity extends Activity {
         heading(p, "Aspetto"); LinearLayout c = card(p); int cur = Arrays.asList(Look.IDS).indexOf(Look.id(this));
         seg(c, Look.NAMES, 3, cur, i -> { Weather.prefs(this).edit().putString("theme", Look.IDS[i]).commit(); recreate(); });
         note(c, "Automatico segue il tema di Android. Amoled usa il nero puro. " + (Build.VERSION.SDK_INT >= DynamicColors.MIN_SDK ? "Dinamico prende i colori dallo sfondo del telefono." : "Dinamico richiede Android 12: su questo telefono è uguale ad Automatico.")); ((LinearLayout.LayoutParams) c.getChildAt(c.getChildCount() - 1).getLayoutParams()).topMargin = px(12);
-        heading(p, "Lo sfondo"); LinearLayout r = rows(p); row(r, "Fotogrammi al secondo", false).setText("30"); row(r, "Con risparmio energetico", false).setText("10"); row(r, "A schermo spento", false).setText("fermo");
+        heading(p, "Lo sfondo"); LinearLayout s = card(p); label(s, "Fotogrammi al secondo"); ((LinearLayout.LayoutParams) s.getChildAt(0).getLayoutParams()).topMargin = 0;
+        seg(s, new String[]{"30", "60"}, 2, World.fps(this) == 60 ? 1 : 0, i -> { World.setFps(this, i == 1 ? 60 : 30); preview.invalidate(); });
+        note(s, "Con 60 pioggia, neve e nuvole sono più fluide, ma lo sfondo usa più batteria."); ((LinearLayout.LayoutParams) s.getChildAt(s.getChildCount() - 1).getLayoutParams()).topMargin = px(12);
+        LinearLayout r = rows(p); row(r, "Con risparmio energetico", false).setText("10 al secondo"); row(r, "A schermo spento", false).setText("fermo");
         updates.card(p);
         heading(p, "Informazioni"); r = rows(p); row(r, "Dati meteo", false).setText("Open-Meteo.com, CC BY 4.0");  row(r, "Stazioni", false).setText("aviationweather.gov"); row(r, "Luci notturne", false).setText("NASA Earth Observatory");
         LinearLayout q = card(p); note(q, "Il luogo resta sul telefono. A Open-Meteo arrivano solo le coordinate, arrotondate a circa dieci chilometri, e il nome della città quando la cerchi. Ad aviationweather.gov, che dice se piove davvero alla stazione vicina, arriva solo la zona. A GitHub si chiede soltanto qual è l'ultima versione, senza inviare dati tuoi.");

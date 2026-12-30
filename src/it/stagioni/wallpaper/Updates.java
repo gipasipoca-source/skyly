@@ -71,9 +71,8 @@ final class Updates {
 
     // --- novità: una finestra sola dopo l'aggiornamento, mai alla prima installazione
     static final String[] NEWS = {
-        "Gli aggiornamenti arrivano nell'app: Skyly controlla se c'è una nuova versione, la scarica e la installa.",
-        "Se vuoi, una notifica ti avvisa una sola volta per ogni nuova versione.",
-        "Pioggia, neve e temporali compaiono solo se li conferma la stazione meteo più vicina."};
+        "In Dettagli scegli se lo sfondo va a 30 o a 60 fotogrammi al secondo. Con 60 la pioggia è più fluida, ma si usa più batteria.",
+        "Pioggia e cielo coperto sono più leggeri da disegnare e il movimento è più regolare."};
     static boolean newsDue(Context c) { PackageInfo i = self(c); return i.firstInstallTime != i.lastUpdateTime && prefs(c).getLong("news", 0) < code(c); }
     static void newsShown(Context c) { prefs(c).edit().putLong("news", code(c)).apply(); }
 }

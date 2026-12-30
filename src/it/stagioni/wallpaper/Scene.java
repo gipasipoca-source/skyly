@@ -30,14 +30,25 @@ final class Scene {
     private final RectF rf = new RectF();
     private final Matrix mx = new Matrix();
     private final float[][] rnd = new float[260][6];
-    private final float[] lines = new float[4 * 90];
+    /** Figure pronte, tinte dal pennello: goccia, alone e cerchio nell'acqua. Linee e sfumature disegnate a mano una per una rallentavano la pioggia. */
+    private static final Bitmap DROP = mask(8, 64, 0), GLOW = mask(128, 128, 1), RING = mask(64, 64, 2);
+    private CloudLayer layer; private float step = .033f;
+    private static Bitmap mask(int w, int h, int k) {
+        byte[] a = new byte[w * h];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { float u = (x + .5f) / w * 2 - 1, v = (y + .5f) / h * 2 - 1, d = (float) Math.sqrt(u * u + v * v), f;
+            if (k == 0) f = (1 - Land.smooth(.25f, 1, Math.abs(u))) * Land.smooth(-1, -.2f, v) * (1 - Land.smooth(.86f, 1, v));
+            else if (k == 1) f = d < .25f ? 1 - d / .25f * .62f : d < .58f ? .38f - (d - .25f) / .33f * .28f : Math.max(0, .1f - (d - .58f) / .42f * .1f);
+            else f = Land.smooth(.68f, .84f, d) * (1 - Land.smooth(.84f, .98f, d));
+            a[y * w + x] = (byte) Math.round(f * 255); }
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ALPHA_8); java.nio.ByteBuffer z = java.nio.ByteBuffer.allocate(b.getRowBytes() * h); for (int y = 0; y < h; y++) { z.position(y * b.getRowBytes()); z.put(a, y * w, w); } z.rewind(); b.copyPixelsFromBuffer(z); return b;
+    }
 
     Scene(boolean sync) {
         this.sync = sync;
         Random r = new Random(4); for (float[] a : rnd) for (int i = 0; i < a.length; i++) a[i] = r.nextFloat();
     }
 
-    void close() { closed = true; if (pool != null) pool.shutdownNow(); }
+    void close() { closed = true; if (pool != null) pool.shutdownNow(); if (layer != null) layer.close(); }
 
     private ExecutorService pool() { if (pool == null) pool = Executors.newSingleThreadExecutor(); return pool; }
 
@@ -112,7 +123,7 @@ final class Scene {
 
     void draw(Canvas c, float dt) {
         if (w == 0 || closed) return;
-        dt = Math.min(dt, .2f); t += dt;
+        dt = Math.min(dt, .2f); t += dt; step += (Math.min(dt, .034f) - step) * .1f;
         Sky s = sky; Astro a = astro; float k = first ? 1 : 1 - (float) Math.exp(-dt / 1.6f); first = false;
         cloud += (s.cloud - cloud) * k; rain += (s.rain - rain) * k; snow += (s.snow - snow) * k; fog += (s.fog - fog) * k; wind += (s.wind - wind) * k;
         elev += ((float) a.sunElev - elev) * k; moonEl += ((float) a.moonElev - moonEl) * k;
@@ -137,7 +148,9 @@ final class Scene {
         if (elev < -3) stars(c, Land.smooth(-3, -13, elev) * clear, px * .02f);
         if (moonEl > -4) moon(c, a, clear * (1 - .55f * dayl), mid);
         if (elev > -8) sun(c, a, clear);
-        clouds(c, dayl, hor, li, px * .05f, s.storm);
+        if (cloud > .3f && w >= 700 && android.os.Build.VERSION.SDK_INT >= 29 && c.isHardwareAccelerated()) {
+            if (layer == null) layer = new CloudLayer(); final int hc = hor, lc = li; layer.draw(c, w, Math.min(h, Math.round(h * .44f + U)), cloud > .75f ? 3 : 2, q -> clouds(q, dayl, hc, lc, px * .05f, s.storm));
+        } else clouds(c, dayl, hor, li, px * .05f, s.storm);
         if (flash > 0) { p.setColor(alpha(0xdfe6ff, flash * .38f)); c.drawRect(0, 0, w, h * .8f, p); bolt(c, flash); li = Land.lerpColor(li, 0xe6ecff, flash * .6f); }
 
         if (elev > 2 && rain + snow < .1f && fog < .3f && !s.storm) birds(c, alpha(Land.lerpColor(hor, 0x26303c, .75f), .8f * Land.smooth(2, 8, elev)));
@@ -179,6 +192,7 @@ final class Scene {
 
     private void glow(Canvas c, float x, float y, float r, int col, float a) {
         if (a <= .004f) return;
+        if (r < U * .3f) { p.setShader(null); p.setColor(alpha(col, Math.min(1, a))); rf.set(x - r, y - r, x + r, y + r); c.drawBitmap(GLOW, null, rf, p); return; }
         p.setAlpha(255); p.setShader(new RadialGradient(x, y, r, new int[]{alpha(col, a), alpha(col, a * .38f), alpha(col, a * .1f), col & 0xffffff}, new float[]{0, .25f, .58f, 1}, Shader.TileMode.CLAMP));
         c.drawRect(x - r, y - r, x + r, y + r, p); p.setShader(null);
     }
@@ -244,8 +258,8 @@ final class Scene {
             glow(c, x, y, U * (.16f + .12f * r[2]), 0x9fb4ff, .60f * e * al); glow(c, x, y, U * (.06f + .04f * r[2]), 0xf2f5ff, .95f * e * al);
             if (r[3] > .35f && e > .15f) { Path q = new Path(); float bx = x, by = y; q.moveTo(bx, by); for (int m = 0; m < 6; m++) { bx += (rnd[(n + m * 31 + i * 9) % 260][4] - .5f) * U * .042f; by += U * (.012f + .010f * r[4]); q.lineTo(bx, by); } p.setStyle(Paint.Style.STROKE); p.setStrokeJoin(Paint.Join.ROUND); p.setColor(alpha(0x9fb4ff, .45f * e * al)); p.setStrokeWidth(U * .010f); c.drawPath(q, p); p.setColor(alpha(0xffffff, e * al)); p.setStrokeWidth(U * .0032f); c.drawPath(q, p); p.setStyle(Paint.Style.FILL); }
         }
-        if (s.rain > 0) { int n = (int) (110 + 150 * s.rain); float sl = .18f + .25f * wind, len = U * (.012f + .010f * s.rain); p.setStrokeWidth(U * .0019f);
-            for (int i = 0; i < n; i++) { float[] r = rnd[i]; double ph = t * (.9 + .5 * r[2]) + r[3]; float f = (float) (ph % 1), a = r[0] * 6.283f, d = (float) Math.sqrt(r[1]), x = x0 + (float) Math.cos(a) * d * rx - f * U * .07f * sl, y = y0 + (float) Math.sin(a) * d * ry + (f - .4f) * U * .075f; p.setColor(alpha(0xcfe4ff, al * .85f * (float) Math.sin(f * Math.PI) * (1 - .45f * d))); c.drawLine(x, y, x + len * sl, y - len, p); } }
+        if (s.rain > 0) { int n = (int) (110 + 150 * s.rain); float sl = .18f + .25f * wind, len = U * (.012f + .010f * s.rain); float wd = U * .0017f; c.save(); c.skew(-sl, 0);
+            for (int i = 0; i < n; i++) { float[] r = rnd[i]; double ph = t * (.9 + .5 * r[2]) + r[3]; float f = (float) (ph % 1), a = r[0] * 6.283f, d = (float) Math.sqrt(r[1]), x = x0 + (float) Math.cos(a) * d * rx - f * U * .07f * sl, y = y0 + (float) Math.sin(a) * d * ry + (f - .4f) * U * .075f; p.setColor(alpha(0xcfe4ff, al * .85f * (float) Math.sin(f * Math.PI) * (1 - .45f * d))); x += sl * y; rf.set(x - wd, y - len, x + wd, y); c.drawBitmap(DROP, null, rf, p); } c.restore(); }
         if (s.snow > 0) { p.setColor(-1); int n = (int) (90 + 160 * s.snow); for (int i = 0; i < n; i++) { float[] r = rnd[i]; double ph = t * (.16 + .12 * r[2]) + r[3]; float f = (float) (ph % 1), a = r[0] * 6.283f, d = (float) Math.sqrt(r[1]), x = x0 + (float) Math.cos(a) * d * rx + (float) Math.sin(t * .8 + r[4] * 6) * U * .012f, y = y0 + (float) Math.sin(a) * d * ry + (f - .4f) * U * .11f, z = U * (.0028f + .0040f * r[5]); p.setAlpha(Land.clamp((int) (250 * al * Math.sin(f * Math.PI) * (1 - .4f * d)))); rf.set(x - z, y - z, x + z, y + z); c.drawBitmap(flake, null, rf, p); } }
         p.setAlpha(255);
     }
@@ -438,16 +452,16 @@ final class Scene {
     private static int tint(int c, int l) { return Color.rgb(Color.red(c) * Color.red(l) / 255, Color.green(c) * Color.green(l) / 255, Color.blue(c) * Color.blue(l) / 255); }
 
     private void rain(Canvas c, float dayl) {
-        p.setStrokeCap(Paint.Cap.ROUND); int col = Land.lerpColor(0x8fa3c8, 0xe8f0f8, dayl); float sl = wind * .42f;
+        int col = Land.lerpColor(0x8fa3c8, 0xe8f0f8, dayl); float sl = wind * .42f; c.save(); c.skew(-sl, 0); // inclinate dal vento tutte insieme
         for (int z = 0; z < 3; z++) {
-            int n = (int) (90 * rain * (z == 2 ? .45f : 1)); float len = U * (.030f + .032f * z) * (.7f + .5f * rain), sp = h * (.85f + .38f * z);
-            for (int i = 0; i < n; i++) { float[] r = rnd[(i + z * 83) % 260]; float y = (float) ((r[1] + t * sp / (h * 1.1) * (.9 + .2 * r[2])) % 1) * h * 1.1f - h * .05f; float x = ((r[0] * (w + h * sl)) - (y * sl)); lines[i * 4] = x; lines[i * 4 + 1] = y; lines[i * 4 + 2] = x + len * sl; lines[i * 4 + 3] = y - len; }
-            p.setColor(alpha(col, .32f + .12f * z)); p.setStrokeWidth(U * (.0016f + .0011f * z)); if (n > 0) c.drawLines(lines, 0, n * 4, p);
+            int n = (int) (90 * rain * (z == 2 ? .45f : 1)); float len = U * (.030f + .032f * z) * (.7f + .5f * rain), sp = h * (.85f + .38f * z), wd = U * (.0015f + .0010f * z); len = Math.max(len, sp * step * .6f); // la scia copre lo spazio tra un fotogramma e l'altro
+            p.setColor(alpha(col, .42f + .14f * z));
+            for (int i = 0; i < n; i++) { float[] r = rnd[(i + z * 83) % 260]; float y = (float) ((r[1] + t * sp / (h * 1.1) * (.9 + .2 * r[2])) % 1) * h * 1.1f - h * .05f; float x = r[0] * (w + h * sl); rf.set(x - wd, y - len, x + wd, y); c.drawBitmap(DROP, null, rf, p); }
         }
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(U * .0018f);
+        c.restore();
         for (int i = 0; i < 26 * rain; i++) { float[] r = rnd[200 + i]; double pr = t * (1.6 + r[2]) + r[0]; float f = (float) (pr % 1); int g = (int) (pr % 200); float x = rnd[(i * 13 + g * 17) % 260][3] * w, yr = rnd[(i * 7 + g * 29) % 260][4], y = h * (.815f + .175f * yr), s = U * (.004f + .012f * f) * (.6f + yr);
-            p.setColor(alpha(col, .40f * (1 - f))); rf.set(x - s, y - s * .35f, x + s, y + s * .35f); c.drawOval(rf, p); }
-        p.setStyle(Paint.Style.FILL);
+            p.setColor(alpha(col, .55f * (1 - f))); rf.set(x - s, y - s * .35f, x + s, y + s * .35f); c.drawBitmap(RING, null, rf, p); }
+        p.setAlpha(255);
     }
     private void snow(Canvas c, float dayl) {
         p.setColorFilter(null); int n = (int) (235 * snow);

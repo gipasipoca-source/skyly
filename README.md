@@ -17,6 +17,7 @@ Sfondo animato per Android che segue le stagioni, il sole e il meteo reale del l
 - Pioggia, neve e temporali compaiono solo se li conferma la stazione aeroportuale più vicina, quando ce n'è una entro 60 km
 - Nella scheda Prova puoi vedere ogni stagione e ogni tempo senza cambiare lo sfondo
 - Avvisa quando esce una nuova versione, la scarica e la installa
+- Animazione a 30 o 60 fotogrammi al secondo, a scelta
 - Temi Automatico, Chiaro, Scuro, Amoled e Dinamico (Dinamico richiede Android 12)
 
 ![Spazio di giorno e di notte, Colline, Giappone e Villaggio](img/sfondi.jpg)

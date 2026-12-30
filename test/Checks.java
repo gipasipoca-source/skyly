@@ -131,7 +131,12 @@ public class Checks {
     tap(d.findViewById(android.R.id.content), "Più tardi"); assertFalse(d.isShowing()); assertTrue(Updates.reminder(c)); assertFalse(Updates.noticeDue(c, System.currentTimeMillis())); draw(act.getWindow().getDecorView(), 720, 1560, "agg_promemoria");
     k.pause().stop(); k.destroy(); Updates.setAuto(c, false); UpdateNotifier.sync(c); assertNull(c.getSystemService(android.app.job.JobScheduler.class).getPendingJob(UpdateNotifier.ID));
   }
-  private static void tap(View in, String text) { java.util.ArrayList<View> f = new java.util.ArrayList<>(); in.findViewsWithText(f, text, View.FIND_VIEWS_WITH_TEXT); assertEquals(1, f.size()); f.get(0).performClick(); org.robolectric.shadows.ShadowLooper.idleMainLooper(); }
+  private static void tap(View in, String text) { java.util.ArrayList<View> f = new java.util.ArrayList<>(); in.findViewsWithText(f, text, View.FIND_VIEWS_WITH_TEXT); f.removeIf(q -> !q.isClickable()); assertEquals(1, f.size()); f.get(0).performClick(); org.robolectric.shadows.ShadowLooper.idleMainLooper(); }
+  /** La scelta 30/60 in Dettagli si salva; un valore strano vale 30. */
+  @Test public void fotogrammi() {
+    android.content.Context c = RuntimeEnvironment.getApplication(); assertEquals(30, World.fps(c)); android.os.Bundle b = new android.os.Bundle(); b.putInt("tab", 2); Activity act = Robolectric.buildActivity(MainActivity.class).setup(b).get();
+    tap(act.getWindow().getDecorView(), "60"); assertEquals(60, World.fps(c)); World.setFps(c, 144); assertEquals(30, World.fps(c)); act.finish();
+  }
   static String CASES = System.getProperty("ui", "");
   @Test public void schermate() throws Exception {
     android.content.Context c = RuntimeEnvironment.getApplication();
