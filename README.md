@@ -1,1 +1,48 @@
-# skyly
+# Skyly
+
+Sfondo animato per Android che segue le stagioni, il sole e il meteo reale del luogo che scegli.
+
+**[Scarica l'ultima versione](https://github.com/gipasipoca-source/skyly/releases/latest)** · Android 8 o successivo · gratis, senza pubblicità
+
+[Dona con PayPal](https://www.paypal.me/SimonePola92) · [Ko-fi](https://ko-fi.com/simonepola)
+
+![Valle, Mare, Città e Lago nelle diverse stagioni e con meteo diverso](img/stagioni.jpg)
+
+## Cosa fa
+
+- Otto sfondi: Valle, Mare, Città, Lago, Spazio, Colline, Giappone e Villaggio
+- Alba, tramonto, notte e luna seguono l'ora e il luogo
+- Alberi, prati e neve cambiano con la stagione
+- Pioggia, neve, nebbia, nuvole e temporali seguono il meteo reale
+- Nella scheda Prova puoi vedere ogni stagione e ogni tempo senza cambiare lo sfondo
+- Temi Automatico, Chiaro, Scuro, Amoled e Dinamico (Dinamico richiede Android 12)
+
+![Spazio di giorno e di notte, Colline, Giappone e Villaggio](img/sfondi.jpg)
+
+![La Terra di notte con le luci delle città, e con un temporale](img/spazio.jpg)
+
+## Installazione
+
+1. Sul telefono apri [l'ultima versione](https://github.com/gipasipoca-source/skyly/releases/latest) e scarica `Skyly-….apk`.
+2. Apri il file. Android può chiederti di permettere l'installazione dal browser o dal gestore file.
+3. Apri Skyly, scegli uno sfondo e impostalo.
+
+Per aggiornare, installa la nuova versione sopra quella che hai.
+
+## Privacy
+
+Il luogo resta sul telefono. A Open-Meteo, che fornisce il meteo, arrivano solo le coordinate, arrotondate a circa un chilometro, e il nome della città quando la cerchi. La posizione è facoltativa: puoi scegliere la città a mano.
+
+## Fonti
+
+- Meteo: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)
+- Luci delle città: NASA Earth Observatory, Black Marble 2016
+- Terre emerse: Natural Earth
+
+## Sostieni il progetto
+
+Skyly è gratis. Se ti piace e vuoi sostenerne lo sviluppo, puoi fare una piccola donazione con [PayPal](https://www.paypal.me/SimonePola92) o [Ko-fi](https://ko-fi.com/simonepola). Grazie!
+
+---
+
+**In English:** Skyly is a free live wallpaper for Android 8 or later that follows the seasons, the sun and the real weather. The app is in Italian. Download the APK from the [latest release](https://github.com/gipasipoca-source/skyly/releases/latest).
