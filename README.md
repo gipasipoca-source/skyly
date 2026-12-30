@@ -16,6 +16,7 @@ Sfondo animato per Android che segue le stagioni, il sole e il meteo reale del l
 - Pioggia, neve, nebbia, nuvole e temporali seguono il meteo reale
 - Pioggia, neve e temporali compaiono solo se li conferma la stazione aeroportuale più vicina, quando ce n'è una entro 60 km
 - Nella scheda Prova puoi vedere ogni stagione e ogni tempo senza cambiare lo sfondo
+- Avvisa quando esce una nuova versione, la scarica e la installa
 - Temi Automatico, Chiaro, Scuro, Amoled e Dinamico (Dinamico richiede Android 12)
 
 ![Spazio di giorno e di notte, Colline, Giappone e Villaggio](img/sfondi.jpg)
@@ -28,11 +29,11 @@ Sfondo animato per Android che segue le stagioni, il sole e il meteo reale del l
 2. Apri il file. Android può chiederti di permettere l'installazione dal browser o dal gestore file.
 3. Apri Skyly, scegli uno sfondo e impostalo.
 
-Per aggiornare, installa la nuova versione sopra quella che hai.
+Dalla 1.5.0 Skyly si aggiorna da sola: quando esce una nuova versione te lo dice, e tu tocchi **Scarica e installa**. La prima volta Android chiede di autorizzare Skyly a installare app. Dalle versioni precedenti, installa quella nuova sopra quella che hai.
 
 ## Privacy
 
-Il luogo resta sul telefono. A Open-Meteo, che fornisce il meteo, arrivano solo le coordinate, arrotondate a circa dieci chilometri, e il nome della città quando la cerchi. Ad aviationweather.gov, che dice se piove davvero alla stazione vicina, arriva solo la zona. La posizione è facoltativa: puoi scegliere la città a mano.
+Il luogo resta sul telefono. A Open-Meteo, che fornisce il meteo, arrivano solo le coordinate, arrotondate a circa dieci chilometri, e il nome della città quando la cerchi. Ad aviationweather.gov, che dice se piove davvero alla stazione vicina, arriva solo la zona. A GitHub l'app chiede circa ogni ora qual è l'ultima versione, senza inviare dati tuoi; il controllo si può spegnere in Dettagli. La posizione è facoltativa: puoi scegliere la città a mano.
 
 ## Fonti
 

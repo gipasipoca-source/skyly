@@ -4,6 +4,8 @@ import org.robolectric.*; import org.robolectric.annotation.*; import java.io.*;
 @RunWith(RobolectricTestRunner.class) @Config(sdk = 34, qualifiers = "it-w360dp-h780dp-xhdpi") @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class Checks {
   static long utc(int y,int m,int d,int h,int mi){Calendar c=Calendar.getInstance(TimeZone.getTimeZone("UTC"));c.clear();c.set(y,m-1,d,h,mi);return c.getTimeInMillis();}
+  /** Le prove non chiamano GitHub: il controllo automatico risulta appena fatto. */
+  @Before public void fermo() { UpdateNotifier.visible = false; Updates.prefs(RuntimeEnvironment.getApplication()).edit().clear().putLong("attempt", System.currentTimeMillis()).commit(); }
   @Test public void sole() {
     assertEquals(71.5, Astro.at(utc(2026,6,21,11,12),41.9,12.5).sunElev, .5); // Roma, mezzogiorno solare: 90-41.9+23.44
     assertEquals(24.7, Astro.at(utc(2026,12,21,11,8),41.9,12.5).sunElev, .5);
@@ -91,6 +93,45 @@ public class Checks {
     assertNull(Weather.nearest(l, 44.9, 10.6, n + 7200000)); assertNull(Weather.nearest(l, 41.9, 12.5, n)); assertNull(Weather.nearest(new JSONArray().put(metar("X", 45, 10.2, null, t, "X 301320Z AUTO 9999 // OVC020")), 44.9, 10.6, n)); // vecchie, lontane, senza sensore
     assertEquals("https://aviationweather.gov/api/data/metar?bbox=44.3,9.8,45.5,11.4&format=json", Weather.stationUrl(new Weather.Place("x", 44.9, 10.6)));
   }
+  private static final String GH = "https://github.com/gipasipoca-source/skyly/releases/";
+  @Test public void regoleAggiornamenti() {
+    assertTrue(UpdateRules.isNewer("v1.5.10", "1.5.9")); assertFalse(UpdateRules.isNewer("v1.5", "1.5.0")); assertFalse(UpdateRules.isNewer("prova", "1.5.0"));
+    assertTrue(UpdateRules.isApkDownload(GH + "download/v1.4.4/Skyly-1.4.4.apk"));
+    for (String u : new String[]{"http://github.com/gipasipoca-source/skyly/releases/download/v1/a.apk", "https://github.com/altri/skyly/releases/download/v1/a.apk", "https://github.com.example.org/gipasipoca-source/skyly/releases/download/v1/a.apk", GH + "download/../../../../altri/x/a.apk", GH + "download/v1/a.zip", "https://github.com/gipasipoca-source/skyly-falso/releases/download/v1/a.apk"}) assertFalse(u, UpdateRules.isApkDownload(u));
+    assertTrue(UpdateRules.isDownloadRedirect("https://release-assets.githubusercontent.com/x")); assertFalse(UpdateRules.isDownloadRedirect("https://githubusercontent.com.example.org/x"));
+    long h = Updates.HOUR, n = 1000 * h; assertTrue(Updates.due(n, 0, false, false)); assertFalse(Updates.due(n, n - h + 1, false, false)); assertTrue(Updates.due(n, n - h, false, false)); assertTrue(Updates.due(n, n - 56 * 60000, false, true)); assertTrue(Updates.due(n, n - Updates.RETRY, true, false)); assertTrue(Updates.due(n, n + 5, false, false));
+    assertTrue(Updates.noticeDue("1.6.0", "", 0, n)); assertFalse(Updates.noticeDue("1.6.0", "1.6.0", n - 23 * h, n)); assertTrue(Updates.noticeDue("1.6.0", "1.6.0", n - 24 * h, n)); assertTrue(Updates.noticeDue("1.6.1", "1.6.0", n, n));
+    assertTrue(Updates.notifyDue("1.6.0", "1.5.0", "", 0, "", n)); assertFalse(Updates.notifyDue("1.6.0", "1.5.0", "", 0, "1.6.0", n)); assertFalse(Updates.notifyDue("1.6.0", "1.6.0", "", 0, "", n)); assertFalse(Updates.notifyDue("1.6.0", "1.5.0", "1.6.0", n - h, "", n));
+  }
+  /** Scaricamento vero da un server locale: file intero, tagliato, mancante, indirizzo non ammesso. */
+  @Test public void scaricamento() throws Exception {
+    byte[] data = new byte[300000]; new java.util.Random(1).nextBytes(data); com.sun.net.httpserver.HttpServer srv = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+    srv.createContext("/a", x -> { x.getResponseHeaders().add("Location", "/b"); x.sendResponseHeaders(302, -1); x.close(); }); srv.createContext("/b", x -> { x.sendResponseHeaders(200, data.length); x.getResponseBody().write(data); x.close(); });
+    srv.createContext("/no", x -> { x.sendResponseHeaders(404, -1); x.close(); }); srv.start(); String u = "http://127.0.0.1:" + srv.getAddress().getPort(); File f = File.createTempFile("skyly", ".apk"); int[] steps = {0};
+    try {
+      assertEquals(data.length, new ApkDownloader().download(u + "/a", f, data.length, Long.MAX_VALUE, 5000, "x", (s, first) -> true, (d, t) -> steps[0]++)); assertArrayEquals(data, java.nio.file.Files.readAllBytes(f.toPath())); assertTrue(steps[0] > 3);
+      Object[][] bad = {{"/b", 5L, Long.MAX_VALUE, "corrupt"}, {"/no", 0L, Long.MAX_VALUE, "missing"}, {"/b", 0L, 1000L, "space"}};
+      for (Object[] b : bad) try { new ApkDownloader().download(u + b[0], f, (Long) b[1], (Long) b[2], 5000, "x", (s, first) -> true, null); fail(); } catch (ApkDownloader.Failure e) { assertEquals(b[3], e.kind); }
+      try { new ApkDownloader().download(u + "/a", f, 0, Long.MAX_VALUE, 5000, "x", (s, first) -> first, null); fail(); } catch (ApkDownloader.Failure e) { assertEquals("other", e.kind); }
+    } finally { srv.stop(0); f.delete(); }
+  }
+  private static void draw(View v, int w, int h, String name) throws Exception {
+    v.measure(View.MeasureSpec.makeMeasureSpec(w, 1 << 30), View.MeasureSpec.makeMeasureSpec(h, h == 0 ? 0 : 1 << 30)); v.layout(0, 0, w, v.getMeasuredHeight()); Bitmap b = Bitmap.createBitmap(w, v.getMeasuredHeight(), Bitmap.Config.ARGB_8888); v.draw(new Canvas(b));
+    new File("shots").mkdirs(); try (OutputStream f = new FileOutputStream("shots/" + name + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 90, f); }
+  }
+  /** Nuova versione trovata: finestra da sola una volta, poi promemoria; notifica una volta sola e soltanto ad app chiusa. */
+  @Test public void nuovaVersione() throws Exception {
+    android.content.Context c = RuntimeEnvironment.getApplication(); long now = System.currentTimeMillis(); String v = "99.0.0"; Updates.newsShown(c);
+    Updates.finish(c, new ReleaseInfo(v, GH + "download/v99.0.0/Skyly-99.0.0.apk", GH + "tag/v99.0.0", "", "## Novità\n- **Prima** cosa\n- Seconda cosa", 1000), false, now, null); assertTrue(Updates.available(c)); assertTrue(Updates.noticeDue(c, now)); assertFalse(Updates.reminder(c));
+    android.app.NotificationManager nm = c.getSystemService(android.app.NotificationManager.class);
+    assertTrue(UpdateNotifier.maybe(c)); assertFalse(UpdateNotifier.maybe(c)); assertEquals(1, org.robolectric.Shadows.shadowOf(nm).size());
+    android.os.Bundle b = new android.os.Bundle(); b.putInt("tab", 2); org.robolectric.android.controller.ActivityController<MainActivity> k = Robolectric.buildActivity(MainActivity.class).setup(b); Activity act = k.get();
+    assertEquals(0, org.robolectric.Shadows.shadowOf(nm).size()); assertNotNull(c.getSystemService(android.app.job.JobScheduler.class).getPendingJob(UpdateNotifier.ID));
+    android.app.Dialog d = org.robolectric.shadows.ShadowDialog.getLatestDialog(); assertNotNull(d); assertTrue(d.isShowing()); draw(d.findViewById(android.R.id.content), 640, 0, "agg_finestra"); draw(act.getWindow().getDecorView(), 720, 5200, "agg_scheda");
+    tap(d.findViewById(android.R.id.content), "Più tardi"); assertFalse(d.isShowing()); assertTrue(Updates.reminder(c)); assertFalse(Updates.noticeDue(c, System.currentTimeMillis())); draw(act.getWindow().getDecorView(), 720, 1560, "agg_promemoria");
+    k.pause().stop(); k.destroy(); Updates.setAuto(c, false); UpdateNotifier.sync(c); assertNull(c.getSystemService(android.app.job.JobScheduler.class).getPendingJob(UpdateNotifier.ID));
+  }
+  private static void tap(View in, String text) { java.util.ArrayList<View> f = new java.util.ArrayList<>(); in.findViewsWithText(f, text, View.FIND_VIEWS_WITH_TEXT); assertEquals(1, f.size()); f.get(0).performClick(); org.robolectric.shadows.ShadowLooper.idleMainLooper(); }
   static String CASES = System.getProperty("ui", "");
   @Test public void schermate() throws Exception {
     android.content.Context c = RuntimeEnvironment.getApplication();
