@@ -4,6 +4,8 @@ Sfondo animato per Android che segue le stagioni, il sole e il meteo reale del l
 
 **[Scarica l'ultima versione](https://github.com/gipasipoca-source/skyly/releases/latest)** · Android 8 o successivo · gratis, senza pubblicità
 
+[Dona con PayPal](https://www.paypal.me/SimonePola92) · [Ko-fi](https://ko-fi.com/simonepola)
+
 ![Valle, Mare, Città e Lago nelle diverse stagioni e con meteo diverso](img/stagioni.jpg)
 
 ## Cosa fa
@@ -36,6 +38,10 @@ Il luogo resta sul telefono. A Open-Meteo, che fornisce il meteo, arrivano solo 
 - Meteo: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)
 - Luci delle città: NASA Earth Observatory, Black Marble 2016
 - Terre emerse: Natural Earth
+
+## Sostieni il progetto
+
+Skyly è gratis. Se ti piace e vuoi sostenerne lo sviluppo, puoi fare una piccola donazione con [PayPal](https://www.paypal.me/SimonePola92) o [Ko-fi](https://ko-fi.com/simonepola). Grazie!
 
 ---
 
