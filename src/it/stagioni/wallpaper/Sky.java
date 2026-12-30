@@ -12,7 +12,7 @@ final class Sky {
 
     static Sky fromJson(JSONObject cur) throws JSONException {
         // Il codice del servizio può dire "pioggia" con 0 mm caduti (succede con la nebbia fitta): conta quanta acqua cade davvero.
-        int code = cur.getInt("weather_code"); double mmh = cur.optDouble("precipitation", Double.NaN) * 3600 / cur.optDouble("interval", 3600);
+        int code = cur.getInt("weather_code"); double mmh = cur.optDouble("precipitation", 0) * 3600 / Math.max(60, cur.optDouble("interval", 3600)); if (Double.isNaN(mmh)) mmh = 0; // dato mancante: non piove
         boolean white = code >= 71 && code <= 77 || code == 85 || code == 86;
         if (code >= 51 && mmh < (white ? .05 : .15)) code = cur.optDouble("visibility", 1e5) < 1000 ? 45 : 3;
         Sky s = fromCode(code);

@@ -9,7 +9,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import org.json.*;
 
-/** Luogo e meteo correnti, salvati nelle preferenze. Fonte: Open-Meteo, nessuna chiave. */
+/** Luogo e meteo correnti, salvati nelle preferenze. Stima di Open-Meteo; pioggia e neve vanno confermate dalla stazione aeroportuale più vicina (METAR, aviationweather.gov), come in Fuelly. Nessuna chiave. */
 final class Weather {
     static final String PREFS = "stagioni";
     static final long PAUSE = 30 * 60_000L, RETRY = 5 * 60_000L, STALE = 6 * 3600_000L;
@@ -23,7 +23,8 @@ final class Weather {
     static final int[] STEPS = {15, 30, 60, 180};
     static int minutes(Context c) { int m = prefs(c).getInt("every", 30); for (int s : STEPS) if (s == m) return m; return 30; }
     static void setMinutes(Context c, int m) { prefs(c).edit().putInt("every", m).apply(); }
-    static boolean due(Context c, long now) { String j = prefs(c).getString("wx", null); if (j != null && !j.contains("\"hourly\"")) return true; /* salvato da una versione vecchia, senza i millimetri */ return Math.abs(now - updatedAt(c)) >= minutes(c) * 60_000L; }
+    private static final String MARK = "skyly144";
+    static boolean due(Context c, long now) { String j = prefs(c).getString("wx", null); if (j != null && !j.contains("\"" + MARK + "\"")) return true; /* salvato da una versione vecchia */ return Math.abs(now - updatedAt(c)) >= minutes(c) * 60_000L; }
 
     static void async(Runnable r) { NET.execute(r); }
 
@@ -46,18 +47,20 @@ final class Weather {
     static Sky current(Context c, long now) {
         String j = prefs(c).getString("wx", null);
         if (j == null || now - updatedAt(c) > STALE) return new Sky(); // dati vecchi: meglio un cielo neutro
-        try { JSONObject o = pick(new JSONObject(j), now); return o == null ? new Sky() : Sky.fromJson(o); } catch (JSONException e) { return new Sky(); }
+        try { JSONObject o = pick(new JSONObject(j), now, fresh(now - updatedAt(c), minutes(c))); return o == null ? new Sky() : Sky.fromJson(o); } catch (JSONException e) { return new Sky(); }
     }
 
     private static final String[] VARS = {"weather_code", "precipitation", "cloud_cover", "temperature_2m", "wind_speed_10m", "snow_depth", "visibility"};
-    /** Il dato che vale adesso: la misura appena scaricata, poi la previsione ora per ora, così la pioggia finisce anche tra un aggiornamento e l'altro. */
-    static JSONObject pick(JSONObject all, long now) throws JSONException {
+    /** Come in Fuelly, il tempo di adesso vale poco: fino al prossimo aggiornamento (con 5 minuti per scaricarlo) e mai oltre un'ora. */
+    static boolean fresh(long age, int minutes) { return age >= 0 && age < Math.min(60, minutes + 5) * 60_000L; }
+    /** Il dato che vale adesso: la misura fresca; poi dalla previsione solo nuvole, nebbia, vento e temperatura. Pioggia e neve previste non si disegnano: spesso non cadono. */
+    static JSONObject pick(JSONObject all, long now, boolean fresh) throws JSONException {
         JSONObject cur = all.optJSONObject("current"); if (cur == null) return all;
-        if (now / 1000 - cur.getLong("time") < 40 * 60) return cur;
+        if (fresh) return cur;
         JSONObject h = all.getJSONObject("hourly"); JSONArray t = h.getJSONArray("time");
         for (int i = 0; i < t.length(); i++) if (t.getLong(i) >= now / 1000) { // i millimetri di ogni riga sono quelli dell'ora che finisce lì
             JSONObject o = new JSONObject().put("interval", 3600); for (String v : VARS) { JSONArray a = h.optJSONArray(v); if (a != null && !a.isNull(i)) o.put(v, a.get(i)); }
-            return o.has("weather_code") ? o : null; }
+            return o.has("weather_code") ? o.put("precipitation", 0) : null; }
         return null;
     }
 
@@ -78,10 +81,54 @@ final class Weather {
         });
     }
 
+    /** Un decimo di grado, circa 10 km, come Fuelly: nello stesso posto le due app leggono lo stesso dato. */
     static String forecastUrl(Place p) {
-        return String.format(Locale.ROOT, "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f&timeformat=unixtime&forecast_hours=9&current=%s&hourly=%s", p.lat, p.lon, String.join(",", VARS), String.join(",", VARS));
+        return String.format(Locale.ROOT, "https://api.open-meteo.com/v1/forecast?latitude=%.1f&longitude=%.1f&timeformat=unixtime&forecast_hours=9&current=%s&hourly=%s", p.lat, p.lon, String.join(",", VARS), String.join(",", VARS));
     }
-    static JSONObject fetch(Place p) throws IOException, JSONException { JSONObject o = new JSONObject(get(forecastUrl(p))); Sky.fromJson(o.getJSONObject("current")); o.getJSONObject("hourly"); return o; } // una risposta incompleta non sostituisce quella buona
+    static JSONObject fetch(Place p) throws IOException, JSONException { JSONObject o = new JSONObject(get(forecastUrl(p))); Sky.fromJson(o.getJSONObject("current")); o.getJSONObject("hourly"); confirm(o.getJSONObject("current"), station(p)); return o.put(MARK, 1); } // una risposta incompleta non sostituisce quella buona
+
+    static String stationUrl(Place p) { double a = Math.round(p.lat * 10) / 10.0, o = Math.round(p.lon * 10) / 10.0; return String.format(Locale.ROOT, "https://aviationweather.gov/api/data/metar?bbox=%.1f,%.1f,%.1f,%.1f&format=json", a - .6, o - .8, a + .6, o + .8); }
+    /** Cosa osserva la stazione più vicina, o null: allora vale la stima. */
+    private static JSONObject station(Place p) {
+        try { String l = get(stationUrl(p)); return l.trim().isEmpty() ? null : nearest(new JSONArray(l), p.lat, p.lon, System.currentTimeMillis()); }
+        catch (IOException | JSONException e) { android.util.Log.w("Stagioni", "stazione non disponibile: " + e); return null; }
+    }
+    /** La stazione più vicina, entro 60 km e 90 minuti, che sa dire se piove: {id, km, wx}. */
+    static JSONObject nearest(JSONArray list, double lat, double lon, long now) throws JSONException {
+        JSONObject best = null;
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject m = list.optJSONObject(i); if (m == null || !m.has("lat") || !m.has("lon")) continue;
+            long age = now - m.optLong("obsTime") * 1000; double km = km(lat, lon, m.getDouble("lat"), m.getDouble("lon"));
+            boolean blind = (m.optInt("qcField") & 0x80) != 0 || (" " + m.optString("rawOb") + " ").contains(" // "); // senza sensore: non vuol dire che è asciutto
+            if (age < -10 * 60_000L || age > 90 * 60_000L || km > 60 || blind || best != null && best.getDouble("km") <= km) continue;
+            best = new JSONObject().put("id", m.optString("icaoId")).put("km", km).put("wx", m.isNull("wxString") ? "" : m.optString("wxString"));
+        }
+        return best;
+    }
+    private static double km(double a, double o, double b, double p) {
+        double x = Math.sin(Math.toRadians(b - a) / 2), y = Math.sin(Math.toRadians(p - o) / 2); return 12742 * Math.asin(Math.sqrt(x * x + Math.cos(Math.toRadians(a)) * Math.cos(Math.toRadians(b)) * y * y));
+    }
+    /** Cosa cade secondo un METAR ("-RA BR", "TSRA", "SHSN"), come codice WMO; 0 se non cade niente. "VC" è nei dintorni, "RE" è già finito. */
+    static int falling(String wx) {
+        int code = 0;
+        for (String w : wx.trim().toUpperCase(Locale.ROOT).split("\\s+")) {
+            if (w.startsWith("VC") || w.startsWith("RE") || !w.matches(".*(DZ|RA|SN|SG|PL|GR|GS|UP).*")) continue;
+            int k = w.startsWith("-") ? 0 : w.startsWith("+") ? 4 : 2;
+            if (w.contains("TS")) return 95;
+            if (w.contains("SN") || w.contains("SG")) code = 71 + k; else if (code == 0) code = 61 + k;
+        }
+        return code;
+    }
+    private static int family(int code) { return code >= 95 ? 3 : code >= 71 && code <= 77 || code == 85 || code == 86 ? 2 : 1; }
+    /** Come in Fuelly: la stima decide nuvole e nebbia. Per pioggia, temporali e neve serve la conferma della stazione, se c'è; se è vicinissima (15 km) basta lei. */
+    static void confirm(JSONObject cur, JSONObject seen) throws JSONException {
+        if (seen == null) return;
+        Sky s = Sky.fromJson(cur); boolean wet = s.rain > 0 || s.snow > 0 || s.storm; int f = falling(seen.getString("wx"));
+        cur.put("station", seen);
+        if (f == 0) { cur.put("precipitation", 0); return; }
+        if (wet ? family(f) == family(s.code) : seen.getDouble("km") > 15) return;
+        double mmh = f == 61 || f == 71 ? .6 : f == 65 || f == 75 ? 6 : 2; cur.put("weather_code", f).put("precipitation", mmh * Math.max(60, cur.optDouble("interval", 3600)) / 3600);
+    }
 
     static List<Place> search(String q, int n) throws IOException, JSONException {
         return parsePlaces(get("https://geocoding-api.open-meteo.com/v1/search?count=" + n + "&language=it&format=json&name=" + URLEncoder.encode(q, "UTF-8")));
@@ -105,7 +152,8 @@ final class Weather {
         HttpURLConnection h = (HttpURLConnection) new URL(u).openConnection();
         h.setConnectTimeout(12000); h.setReadTimeout(12000);
         try {
-            if (h.getResponseCode() != 200) { if (h.getResponseCode() == 429) lastTry = System.currentTimeMillis() + PAUSE - RETRY; throw new IOException("HTTP " + h.getResponseCode()); } // troppe richieste: si riprova fra mezz'ora
+            if (h.getResponseCode() == 204) return ""; // nessuna stazione in zona
+            if (h.getResponseCode() != 200) { if (h.getResponseCode() == 429 && u.contains("open-meteo")) lastTry = System.currentTimeMillis() + PAUSE - RETRY; throw new IOException("HTTP " + h.getResponseCode()); } // troppe richieste: si riprova fra mezz'ora
             ByteArrayOutputStream b = new ByteArrayOutputStream(); byte[] buf = new byte[8192];
             try (InputStream in = h.getInputStream()) { for (int n; (n = in.read(buf)) > 0; ) { b.write(buf, 0, n); if (b.size() > 1 << 20) throw new IOException("risposta troppo lunga"); } }
             return new String(b.toByteArray(), StandardCharsets.UTF_8);

@@ -14,6 +14,7 @@ Sfondo animato per Android che segue le stagioni, il sole e il meteo reale del l
 - Alba, tramonto, notte e luna seguono l'ora e il luogo
 - Alberi, prati e neve cambiano con la stagione
 - Pioggia, neve, nebbia, nuvole e temporali seguono il meteo reale
+- Pioggia, neve e temporali compaiono solo se li conferma la stazione aeroportuale più vicina, quando ce n'è una entro 60 km
 - Nella scheda Prova puoi vedere ogni stagione e ogni tempo senza cambiare lo sfondo
 - Temi Automatico, Chiaro, Scuro, Amoled e Dinamico (Dinamico richiede Android 12)
 
@@ -31,11 +32,12 @@ Per aggiornare, installa la nuova versione sopra quella che hai.
 
 ## Privacy
 
-Il luogo resta sul telefono. A Open-Meteo, che fornisce il meteo, arrivano solo le coordinate, arrotondate a circa un chilometro, e il nome della città quando la cerchi. La posizione è facoltativa: puoi scegliere la città a mano.
+Il luogo resta sul telefono. A Open-Meteo, che fornisce il meteo, arrivano solo le coordinate, arrotondate a circa dieci chilometri, e il nome della città quando la cerchi. Ad aviationweather.gov, che dice se piove davvero alla stazione vicina, arriva solo la zona. La posizione è facoltativa: puoi scegliere la città a mano.
 
 ## Fonti
 
 - Meteo: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)
+- Osservazioni delle stazioni aeroportuali (METAR): [aviationweather.gov](https://aviationweather.gov/), National Weather Service degli Stati Uniti
 - Luci delle città: NASA Earth Observatory, Black Marble 2016
 - Terre emerse: Natural Earth
 

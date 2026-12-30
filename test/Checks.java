@@ -24,7 +24,7 @@ public class Checks {
     System.out.println("RETE " + Weather.place(c).name + " " + s.temp + " codice " + s.code); assertTrue(Weather.place(c).name.startsWith("Roma")); Assume.assumeTrue("servizio oltre il limite giornaliero", s.code >= 0);
   }
   @Test public void meteo() throws Exception {
-    Sky s = Sky.fromJson(new JSONObject("{\"time\":\"2026-12-29T05:45\",\"interval\":900,\"weather_code\":73,\"cloud_cover\":100,\"temperature_2m\":-1.2,\"wind_speed_10m\":9.0,\"snow_depth\":0.12}"));
+    Sky s = Sky.fromJson(new JSONObject("{\"time\":\"2026-12-29T05:45\",\"interval\":900,\"weather_code\":73,\"precipitation\":0.3,\"cloud_cover\":100,\"temperature_2m\":-1.2,\"wind_speed_10m\":9.0,\"snow_depth\":0.12}"));
     assertEquals(.7f, s.snow, 0); assertEquals(1f, s.ground, .1f); assertEquals(0f, s.rain, 0);
     s = Sky.fromJson(new JSONObject("{\"weather_code\":0,\"cloud_cover\":4,\"temperature_2m\":21,\"wind_speed_10m\":5,\"snow_depth\":null}")); assertEquals(0f, s.ground, 0);
     for (int c = 0; c < 100; c++) Sky.fromCode(c);
@@ -32,7 +32,7 @@ public class Checks {
     assertEquals(-6.4f, s.temp, .01); assertEquals(1f, s.ground, 0); assertEquals(0f, s.cloud, 0);
     assertEquals("Roma, Lazio, Italia", Weather.parsePlaces("{\"results\":[{\"name\":\"Roma\",\"latitude\":41.89,\"longitude\":12.51,\"country\":\"Italia\",\"admin1\":\"Lazio\"}]}").get(0).name);
     assertTrue(Weather.parsePlaces("{\"generationtime_ms\":0.5}").isEmpty());
-    Locale.setDefault(Locale.ITALY); assertTrue(Weather.forecastUrl(new Weather.Place("x",41.891,12.5)).contains("latitude=41.89&longitude=12.50"));
+    Locale.setDefault(Locale.ITALY); assertTrue(Weather.forecastUrl(new Weather.Place("x",41.891,12.5)).contains("latitude=41.9&longitude=12.5&"));
   }
   @Test public void stagioni() { for (double lat : new double[]{45,-34}) { int d = World.seasonDay(utc(2026,7,15,12,0), lat); assertTrue(lat > 0 ? d > 180 && d < 210 : d < 30); } assertEquals(365, World.seasonDay(utc(2028,12,31,12,0), 45)); }
   @Test public void bordi() { for (int[] z : new int[][]{{1600,720},{320,480},{1200,1000}}) for (int day : new int[]{1,130,328}) for (int kd = 0; kd < Land.NAMES.length; kd++) { Scene s = new Scene(true); s.kind = kd; s.resize(z[0]/2, z[1]/2); s.day = day; s.offset = 1; s.draw(new Canvas(Bitmap.createBitmap(z[0]/2, z[1]/2, Bitmap.Config.ARGB_8888)), .03f); } }
@@ -65,14 +65,37 @@ public class Checks {
     s = Sky.fromJson(new JSONObject("{\"interval\":900,\"weather_code\":65,\"precipitation\":2.0}")); assertEquals(1f, s.rain, 0);
     s = Sky.fromJson(new JSONObject("{\"interval\":900,\"weather_code\":73,\"precipitation\":0.2,\"temperature_2m\":-1}")); assertEquals(.7f, s.snow, 0);
     long t = 1798607700L; JSONObject all = new JSONObject("{\"current\":{\"time\":" + t + ",\"interval\":900,\"weather_code\":63,\"precipitation\":0.8},\"hourly\":{\"time\":[1798606800,1798610400,1798614000],\"weather_code\":[63,61,3],\"precipitation\":[2.0,0.6,0.0],\"visibility\":[null,9000,9000]}}");
-    assertTrue(Sky.fromJson(Weather.pick(all, t * 1000)).rain > .5f); // appena scaricato
-    assertTrue(Sky.fromJson(Weather.pick(all, 1798610300000L)).rain > 0); assertEquals(0f, Sky.fromJson(Weather.pick(all, 1798610500000L)).rain, 0); assertNull(Weather.pick(all, 1798620000000L)); // smette da sola, poi cielo neutro
+    assertTrue(Sky.fromJson(Weather.pick(all, t * 1000, true)).rain > .5f); // appena scaricato
+    Sky f = Sky.fromJson(Weather.pick(all, 1798610300000L, false)); assertEquals(0f, f.rain, 0); assertEquals(1f, f.cloud, 0); assertNull(Weather.pick(all, 1798620000000L, false)); // la pioggia prevista non si disegna, poi cielo neutro
+    s = Sky.fromJson(new JSONObject("{\"interval\":900,\"weather_code\":63,\"precipitation\":null}")); assertEquals(0f, s.rain, 0);
+    assertTrue(Weather.fresh(19 * 60000L, 15)); assertFalse(Weather.fresh(20 * 60000L, 15)); assertTrue(Weather.fresh(59 * 60000L, 180)); assertFalse(Weather.fresh(60 * 60000L, 180)); assertFalse(Weather.fresh(-1, 15));
+    // Tutto il giro come sul telefono: pioggia misurata, poi il telefono resta fermo due ore e si riaccende.
+    android.content.Context c = RuntimeEnvironment.getApplication(); long now = System.currentTimeMillis(), h = now / 3600000 * 3600;
+    String wx = "{\"skyly144\":1,\"current\":{\"time\":" + now / 1000 + ",\"interval\":900,\"weather_code\":63,\"precipitation\":0.8},\"hourly\":{\"time\":[" + h + "," + (h + 3600) + "," + (h + 7200) + "," + (h + 10800) + "],\"weather_code\":[63,63,63,63],\"precipitation\":[2,2,2,2]}}";
+    Weather.prefs(c).edit().putInt("every", 15).putString("wx", wx).putLong("wxAt", now).commit(); assertTrue(Weather.current(c, now).rain > .5f); assertFalse(Weather.due(c, now));
+    assertEquals(0f, Weather.current(c, now + 7000000).rain, 0); assertTrue(Weather.due(c, now + 7000000));
+    Weather.prefs(c).edit().putString("wx", wx.replace("skyly144", "x")).commit(); assertTrue(Weather.due(c, now)); Weather.prefs(c).edit().clear().commit();
+  }
+  private static JSONObject metar(String id, double lat, double lon, Object wx, long at, String raw) throws Exception { return new JSONObject().put("icaoId", id).put("lat", lat).put("lon", lon).put("wxString", wx == null ? JSONObject.NULL : wx).put("obsTime", at / 1000).put("rawOb", raw); }
+  private static Sky with(String cur, JSONObject seen) throws Exception { JSONObject o = new JSONObject(cur); Weather.confirm(o, seen); return Sky.fromJson(o); }
+  /** Come Fuelly 1.8.2: la pioggia stimata va confermata dalla stazione vicina. I dati delle stazioni sono quelli veri del 30 dicembre 2026, 13:20 UTC. */
+  @Test public void stazione() throws Exception {
+    Object[][] wx = {{"-RA BR", 61}, {"RA", 63}, {"+RA", 65}, {"TSRA", 95}, {"SHSN", 73}, {"+RASN", 75}, {"-DZ BR", 61}, {"FZDZ", 63}, {"VCSH", 0}, {"VCTSRA", 0}, {"RERA", 0}, {"BR", 0}, {"TS", 0}, {"", 0}}; for (Object[] x : wx) assertEquals((String) x[0], x[1], (Object) Weather.falling((String) x[0]));
+    long n = 1798638568000L, t = 1798636800000L; JSONArray l = new JSONArray().put(metar("LIME", 45.674, 9.704, "-DZ BR", t, "")).put(metar("LIPO", 45.429, 10.331, "-RA", t, "")).put(metar("LIPX", 45.387, 10.872, "BR", t, "")).put(metar("LIPL", 45.432, 10.268, "-DZ BR", 1798636080000L, "")).put(metar("LIMS", 44.913, 9.723, "BR", 1798635300000L, "")).put(metar("LIMP", 44.825, 10.296, "BR", 1798635000000L, ""));
+    String rain = "{\"interval\":900,\"weather_code\":61,\"precipitation\":0.2,\"visibility\":9000,\"cloud_cover\":100}", clear = "{\"interval\":900,\"weather_code\":0,\"precipitation\":0,\"cloud_cover\":0}", snow = "{\"interval\":900,\"weather_code\":73,\"precipitation\":0.3}";
+    JSONObject dry = Weather.nearest(l, 44.9, 10.6, n); assertEquals("LIMP", dry.getString("id")); assertEquals(25.4, dry.getDouble("km"), 1);
+    Sky s = with(rain, dry); assertEquals(0f, s.rain, 0); assertEquals(1f, s.cloud, 0); assertEquals(0f, with(snow, dry).snow, 0); assertFalse(with("{\"interval\":900,\"weather_code\":95,\"precipitation\":2}", dry).storm);
+    JSONObject wet = Weather.nearest(l, 45.2, 10.33, n); assertEquals("LIPO", wet.getString("id")); assertTrue(with(rain, wet).rain > 0); assertEquals(0f, with(clear, wet).rain, 0); // lontana: non basta lei
+    s = with(clear, Weather.nearest(l, 45.42, 10.36, n)); assertTrue(s.rain > 0 && s.rain < .4f && s.cloud >= .7f); // vicinissima: basta
+    s = with(rain, new JSONObject().put("km", 30).put("wx", "SN")); assertTrue(s.snow > .5f && s.rain == 0); assertTrue(with(rain, null).rain > 0);
+    assertNull(Weather.nearest(l, 44.9, 10.6, n + 7200000)); assertNull(Weather.nearest(l, 41.9, 12.5, n)); assertNull(Weather.nearest(new JSONArray().put(metar("X", 45, 10.2, null, t, "X 301320Z AUTO 9999 // OVC020")), 44.9, 10.6, n)); // vecchie, lontane, senza sensore
+    assertEquals("https://aviationweather.gov/api/data/metar?bbox=44.3,9.8,45.5,11.4&format=json", Weather.stationUrl(new Weather.Place("x", 44.9, 10.6)));
   }
   static String CASES = System.getProperty("ui", "");
   @Test public void schermate() throws Exception {
     android.content.Context c = RuntimeEnvironment.getApplication();
     TimeZone.setDefault(TimeZone.getTimeZone("Europe/Rome")); Weather.setPlace(c, new Weather.Place("Roma, Lazio, Italia", 41.89, 12.51));
-    Weather.prefs(c).edit().putString("wx", "{\"current\":{\"time\":" + System.currentTimeMillis() / 1000 + ",\"interval\":900,\"weather_code\":2,\"precipitation\":0,\"cloud_cover\":40,\"temperature_2m\":9.4,\"wind_speed_10m\":8,\"snow_depth\":0},\"hourly\":{\"time\":[]}}").putLong("wxAt", System.currentTimeMillis()).commit();
+    Weather.prefs(c).edit().putString("wx", "{\"skyly144\":1,\"current\":{\"time\":" + System.currentTimeMillis() / 1000 + ",\"interval\":900,\"weather_code\":2,\"precipitation\":0,\"cloud_cover\":40,\"temperature_2m\":9.4,\"wind_speed_10m\":8,\"snow_depth\":0},\"hourly\":{\"time\":[]}}").putLong("wxAt", System.currentTimeMillis()).commit();
     for (String q : CASES.split(",")) { if (q.isEmpty()) continue; String[] a = q.split(":"); RuntimeEnvironment.setQualifiers(a[0].endsWith("N") ? "+night" : "+notnight"); int tab = Integer.parseInt(a[1]);
       Weather.prefs(c).edit().putString("theme", a[0].replace("N", "")).putInt("scene", Integer.parseInt(a[2])).commit(); android.os.Bundle b0 = new android.os.Bundle(); b0.putInt("tab", tab);
       Activity act = Robolectric.buildActivity(MainActivity.class).setup(b0).get(); View v = act.getWindow().getDecorView(); int h = a.length > 3 ? Integer.parseInt(a[3]) : 1560;
