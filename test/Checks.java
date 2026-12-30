@@ -1,0 +1,103 @@
+package it.stagioni.wallpaper;
+import android.app.Activity; import android.graphics.*; import android.view.View; import org.junit.*; import org.junit.runner.RunWith; import org.json.*;
+import org.robolectric.*; import org.robolectric.annotation.*; import java.io.*; import java.util.*; import static org.junit.Assert.*;
+@RunWith(RobolectricTestRunner.class) @Config(sdk = 34, qualifiers = "it-w360dp-h780dp-xhdpi") @GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class Checks {
+  static long utc(int y,int m,int d,int h,int mi){Calendar c=Calendar.getInstance(TimeZone.getTimeZone("UTC"));c.clear();c.set(y,m-1,d,h,mi);return c.getTimeInMillis();}
+  @Test public void sole() {
+    assertEquals(71.5, Astro.at(utc(2026,6,21,11,12),41.9,12.5).sunElev, .5); // Roma, mezzogiorno solare: 90-41.9+23.44
+    assertEquals(24.7, Astro.at(utc(2026,12,21,11,8),41.9,12.5).sunElev, .5);
+    assertTrue(Astro.at(utc(2026,6,21,3,0),41.9,12.5).sunX < .3); assertTrue(Astro.at(utc(2026,6,21,18,0),41.9,12.5).sunX > .7);
+    double p = Astro.at(utc(2000,1,6,18,14),0,0).moonPhase; assertTrue(""+p, p<.02||p>.98); // luna nuova nota
+    assertEquals(.5, Astro.at(utc(2000,1,21,4,40),0,0).moonPhase, .02); // piena, eclissi del 21/1/2000
+  }
+  @Test public void faro() { // tutta la base del faro deve poggiare sulla roccia, su ogni schermo
+    for (int[] z : new int[][]{{720,1457},{720,1560},{540,1200},{720,1280},{900,1200},{1200,900},{1560,720}}) { Land l = new Land(Land.MARE, z[0], z[1], 15, 0); float half = Math.min(z[0], z[1] * .6f) * .23f * .15f, x = Land.FARO * l.lw;
+      assertTrue("cima tagliata", l.beaconY - Math.min(z[0], z[1] * .6f) * .23f * .16f > l.top[2]); Bitmap b = l.layer[2]; int y = (int) (.538f * z[1] - l.top[2] + z[1] * .012f); for (float q = -half; q <= half; q += 1) assertTrue(z[0] + "x" + z[1] + " a " + q, Color.alpha(b.getPixel((int) (x + q), y)) > 250); } }
+  @Test public void intervallo() {
+    android.content.Context c = RuntimeEnvironment.getApplication(); long t = System.currentTimeMillis(); Weather.prefs(c).edit().clear().putLong("wxAt", t).commit(); assertEquals(30, Weather.minutes(c));
+    for (int m : Weather.STEPS) { Weather.setMinutes(c, m); assertFalse(Weather.due(c, t + (m - 1) * 60000L)); assertTrue(Weather.due(c, t + m * 60000L)); assertTrue(m * 60000L < Weather.STALE); }
+    Weather.setMinutes(c, 7); assertEquals(30, Weather.minutes(c)); }
+  @Test public void rete() throws Exception { // dal vero: città dal fuso orario, poi meteo
+    org.robolectric.shadows.ShadowLog.stream = System.out; android.content.Context c = RuntimeEnvironment.getApplication(); TimeZone.setDefault(TimeZone.getTimeZone("Europe/Rome")); java.util.concurrent.CountDownLatch l = new java.util.concurrent.CountDownLatch(1);
+    Weather.prefs(c).edit().clear().commit(); Weather.refreshIfNeeded(c, l::countDown); assertTrue(l.await(40, java.util.concurrent.TimeUnit.SECONDS)); Sky s = Weather.current(c, System.currentTimeMillis());
+    System.out.println("RETE " + Weather.place(c).name + " " + s.temp + " codice " + s.code); assertTrue(Weather.place(c).name.startsWith("Roma")); Assume.assumeTrue("servizio oltre il limite giornaliero", s.code >= 0);
+  }
+  @Test public void meteo() throws Exception {
+    Sky s = Sky.fromJson(new JSONObject("{\"time\":\"2026-12-29T05:45\",\"interval\":900,\"weather_code\":73,\"cloud_cover\":100,\"temperature_2m\":-1.2,\"wind_speed_10m\":9.0,\"snow_depth\":0.12}"));
+    assertEquals(.7f, s.snow, 0); assertEquals(1f, s.ground, .1f); assertEquals(0f, s.rain, 0);
+    s = Sky.fromJson(new JSONObject("{\"weather_code\":0,\"cloud_cover\":4,\"temperature_2m\":21,\"wind_speed_10m\":5,\"snow_depth\":null}")); assertEquals(0f, s.ground, 0);
+    for (int c = 0; c < 100; c++) Sky.fromCode(c);
+    s = Sky.fromJson(new JSONObject("{\"latitude\":46.540836,\"longitude\":10.132775,\"current_units\":{\"time\":\"iso8601\"},\"current\":{\"time\":\"2026-12-29T05:00\",\"interval\":900,\"weather_code\":0,\"cloud_cover\":0,\"temperature_2m\":-6.4,\"wind_speed_10m\":4.8,\"snow_depth\":0.49}}").getJSONObject("current")); // risposta vera di Open-Meteo, Livigno
+    assertEquals(-6.4f, s.temp, .01); assertEquals(1f, s.ground, 0); assertEquals(0f, s.cloud, 0);
+    assertEquals("Roma, Lazio, Italia", Weather.parsePlaces("{\"results\":[{\"name\":\"Roma\",\"latitude\":41.89,\"longitude\":12.51,\"country\":\"Italia\",\"admin1\":\"Lazio\"}]}").get(0).name);
+    assertTrue(Weather.parsePlaces("{\"generationtime_ms\":0.5}").isEmpty());
+    Locale.setDefault(Locale.ITALY); assertTrue(Weather.forecastUrl(new Weather.Place("x",41.891,12.5)).contains("latitude=41.89&longitude=12.50"));
+  }
+  @Test public void stagioni() { for (double lat : new double[]{45,-34}) { int d = World.seasonDay(utc(2026,7,15,12,0), lat); assertTrue(lat > 0 ? d > 180 && d < 210 : d < 30); } assertEquals(365, World.seasonDay(utc(2028,12,31,12,0), 45)); }
+  @Test public void bordi() { for (int[] z : new int[][]{{1600,720},{320,480},{1200,1000}}) for (int day : new int[]{1,130,328}) for (int kd = 0; kd < Land.NAMES.length; kd++) { Scene s = new Scene(true); s.kind = kd; s.resize(z[0]/2, z[1]/2); s.day = day; s.offset = 1; s.draw(new Canvas(Bitmap.createBitmap(z[0]/2, z[1]/2, Bitmap.Config.ARGB_8888)), .03f); } }
+  /** Temi: chi aveva Giornale passa ad Automatico; Dinamico è leggibile con ogni tinta e prima di Android 12 ripiega. */
+  @Test public void temi() {
+    android.content.Context c = RuntimeEnvironment.getApplication(); assertFalse(Arrays.asList(Look.IDS).contains("newspaper")); assertEquals(Look.IDS.length, Look.NAMES.length);
+    Weather.prefs(c).edit().putString("theme", "auto").commit(); int auto = Look.of(c).signature(); Weather.prefs(c).edit().putString("theme", "newspaper").commit(); assertEquals("auto", Look.id(c)); assertEquals(auto, Look.of(c).signature());
+    Weather.prefs(c).edit().putString("theme", "dynamic").commit(); assertNotEquals(auto, Look.of(c).signature());
+    float[] tone = {1, .99f, .95f, .90f, .80f, .70f, .60f, .50f, .40f, .30f, .20f, .10f, 0};
+    for (int kd = 0; kd < Land.NAMES.length; kd++) for (int day : new int[]{20, 110, 200, 300}) { float[] hsv = new float[3]; Color.colorToHSV(World.palette(kd, day)[0], hsv);
+      DynamicColors.Source src = (g, t) -> { float[] sat = {.7f, .3f, .05f, .1f}; return hsl(hsv[0], sat[g], tone[t]); };
+      assertNull(DynamicColors.forDevice(30, src, false)); for (boolean n : new boolean[]{false, true}) assertNotNull(Land.NAMES[kd] + day + n, DynamicColors.forDevice(34, src, n)); }
+    assertNull(DynamicColors.forDevice(34, (g, t) -> { throw new Exception(); }, true));
+  }
+  /** Tinta h con la luminosità percepita (L* 0..1) dei toni di Android, non quella HSL. */
+  private static int hsl(float h, float s, float tone) { double L = tone * 100, y = L > 8 ? Math.pow((L + 16) / 116, 3) : L / 903.3; float lo = 0, hi = 1; for (int i = 0; i < 24; i++) { float m = (lo + hi) / 2; if (DynamicColors.lum(raw(h, s, m)) < y) lo = m; else hi = m; } return raw(h, s, hi); }
+  private static int raw(float h, float s, float l) { float c = (1 - Math.abs(2 * l - 1)) * s; int v = Color.HSVToColor(new float[]{h, 1, 1}); float m = l - c / 2; int r = Math.round(255 * (Color.red(v) / 255f * c + m)), g = Math.round(255 * (Color.green(v) / 255f * c + m)), b = Math.round(255 * (Color.blue(v) / 255f * c + m)); return Color.rgb(r, g, b); }
+  /** Sfondo e anteprima disegnano la Terra insieme, a misure diverse: non devono pestarsi i piedi. */
+  @Test public void insieme() throws Exception {
+    Space.res = RuntimeEnvironment.getApplication().getResources(); java.util.concurrent.ExecutorService x = java.util.concurrent.Executors.newFixedThreadPool(3); List<java.util.concurrent.Future<?>> all = new ArrayList<>();
+    for (int[] z : new int[][]{{240, 486}, {360, 400}, {180, 700}}) all.add(x.submit(() -> { for (int i = 0; i < 5; i++) { Space.View v = new Space.View(); v.day = 100 + i; new Space(v, z[0], z[1]); } }));
+    try { for (java.util.concurrent.Future<?> q : all) q.get(); } finally { x.shutdownNow(); }
+  }
+  /** Segnalazione vera: codice 61 (pioggia) con 0 mm e nebbia fitta. Niente pioggia sullo sfondo se non cade acqua. */
+  @Test public void pioggiaVera() throws Exception {
+    Sky s = Sky.fromJson(new JSONObject("{\"interval\":900,\"weather_code\":61,\"precipitation\":0.0,\"cloud_cover\":100,\"visibility\":580.0,\"temperature_2m\":2.8}")); assertEquals(0f, s.rain, 0); assertTrue(s.fog > 0);
+    s = Sky.fromJson(new JSONObject("{\"interval\":900,\"weather_code\":51,\"precipitation\":0.0,\"cloud_cover\":100,\"visibility\":null}")); assertEquals(0f, s.rain + s.fog, 0); assertEquals(1f, s.cloud, 0);
+    s = Sky.fromJson(new JSONObject("{\"interval\":900,\"weather_code\":95,\"precipitation\":0.0}")); assertFalse(s.storm);
+    s = Sky.fromJson(new JSONObject("{\"interval\":900,\"weather_code\":61,\"precipitation\":0.1}")); assertTrue(s.rain > .2f && s.rain < .4f);
+    s = Sky.fromJson(new JSONObject("{\"interval\":900,\"weather_code\":65,\"precipitation\":2.0}")); assertEquals(1f, s.rain, 0);
+    s = Sky.fromJson(new JSONObject("{\"interval\":900,\"weather_code\":73,\"precipitation\":0.2,\"temperature_2m\":-1}")); assertEquals(.7f, s.snow, 0);
+    long t = 1798607700L; JSONObject all = new JSONObject("{\"current\":{\"time\":" + t + ",\"interval\":900,\"weather_code\":63,\"precipitation\":0.8},\"hourly\":{\"time\":[1798606800,1798610400,1798614000],\"weather_code\":[63,61,3],\"precipitation\":[2.0,0.6,0.0],\"visibility\":[null,9000,9000]}}");
+    assertTrue(Sky.fromJson(Weather.pick(all, t * 1000)).rain > .5f); // appena scaricato
+    assertTrue(Sky.fromJson(Weather.pick(all, 1798610300000L)).rain > 0); assertEquals(0f, Sky.fromJson(Weather.pick(all, 1798610500000L)).rain, 0); assertNull(Weather.pick(all, 1798620000000L)); // smette da sola, poi cielo neutro
+  }
+  static String CASES = System.getProperty("ui", "");
+  @Test public void schermate() throws Exception {
+    android.content.Context c = RuntimeEnvironment.getApplication();
+    TimeZone.setDefault(TimeZone.getTimeZone("Europe/Rome")); Weather.setPlace(c, new Weather.Place("Roma, Lazio, Italia", 41.89, 12.51));
+    Weather.prefs(c).edit().putString("wx", "{\"current\":{\"time\":" + System.currentTimeMillis() / 1000 + ",\"interval\":900,\"weather_code\":2,\"precipitation\":0,\"cloud_cover\":40,\"temperature_2m\":9.4,\"wind_speed_10m\":8,\"snow_depth\":0},\"hourly\":{\"time\":[]}}").putLong("wxAt", System.currentTimeMillis()).commit();
+    for (String q : CASES.split(",")) { if (q.isEmpty()) continue; String[] a = q.split(":"); RuntimeEnvironment.setQualifiers(a[0].endsWith("N") ? "+night" : "+notnight"); int tab = Integer.parseInt(a[1]);
+      Weather.prefs(c).edit().putString("theme", a[0].replace("N", "")).putInt("scene", Integer.parseInt(a[2])).commit(); android.os.Bundle b0 = new android.os.Bundle(); b0.putInt("tab", tab);
+      Activity act = Robolectric.buildActivity(MainActivity.class).setup(b0).get(); View v = act.getWindow().getDecorView(); int h = a.length > 3 ? Integer.parseInt(a[3]) : 1560;
+      Bitmap b = Bitmap.createBitmap(720, h, Bitmap.Config.ARGB_8888); v.measure(View.MeasureSpec.makeMeasureSpec(720, 1<<30), View.MeasureSpec.makeMeasureSpec(h, 1<<30)); v.layout(0,0,720,h);
+      v.draw(new Canvas(b)); if (tab < 2) Thread.sleep(3500); v.draw(new Canvas(b)); v.draw(new Canvas(b));
+      try (OutputStream f = new FileOutputStream("shots/ui_" + a[0] + tab + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 90, f); } act.finish(); }
+  }
+  /** I due pulsanti di sostegno aprono proprio gli indirizzi di Voltly. */
+  @Test public void sostegno() {
+    android.os.Bundle b = new android.os.Bundle(); b.putInt("tab", 2); Activity act = Robolectric.buildActivity(MainActivity.class).setup(b).get();
+    String[][] want = {{"PayPal", "https://www.paypal.me/SimonePola92"}, {"Ko-fi", "https://ko-fi.com/simonepola"}};
+    for (String[] w : want) { java.util.ArrayList<View> f = new java.util.ArrayList<>(); act.getWindow().getDecorView().findViewsWithText(f, w[0], View.FIND_VIEWS_WITH_TEXT); assertEquals(1, f.size()); f.get(0).performClick();
+      android.content.Intent i = org.robolectric.Shadows.shadowOf(act).getNextStartedActivity(); assertEquals(android.content.Intent.ACTION_VIEW, i.getAction()); assertEquals(w[1], i.getDataString()); }
+    act.finish();
+  }
+  /** Lo spazio usa il sole vero: dal luogo scelto, giorno e notte devono combaciare con l'altezza del sole. */
+  @Test public void spazio() {
+    Space.res = RuntimeEnvironment.getApplication().getResources();
+    for (double[] p : new double[][]{{42, 12.5}, {-34, 151}, {64, -22}, {1, 103}}) for (int d = 0; d < 365; d += 47) for (int o = 0; o < 24; o += 5) {
+      Astro a = Astro.at(1767225600000L + (d * 24L + o) * 3600000L, p[0], p[1]); Space.View v = new Space.View(); v.lat = p[0]; v.lon = p[1]; v.subLat = a.subLat; v.subLon = a.subLon;
+      double[] u = v.sun(); double e = Math.toRadians(p[0] - v.centerLat()), elev = Math.toDegrees(Math.asin(u[1] * Math.sin(e) + u[2] * Math.cos(e))); assertEquals(a.sunElev, elev, 1.5); }
+    Space.View v = new Space.View(); v.day = 200; v.subLat = 20; v.subLon = v.lon; Space g = new Space(v, 360, 728); int x = (int) (g.locX / g.q), y = (int) ((g.locY - g.top) / g.q);
+    long sereno = alfa(g.clouds, x, y); v.sky.cloud = 1; v.sky.rain = 1; long coperto = alfa(new Space(v, 360, 728).clouds, x, y); assertTrue(sereno + " " + coperto, coperto > sereno + 60);
+    v.sky = new Sky(); v.subLon = v.lon + 180; long buio = luce(new Space(v, 360, 728).earth, x, y), chiaro = luce(g.earth, x, y); assertTrue(buio + " " + chiaro, chiaro > 2 * buio);
+  }
+  private static long luce(Bitmap b, int x, int y) { long s = 0; for (int i = -20; i <= 20; i++) for (int j = -20; j <= 20; j++) { int c = b.getPixel(x + i, y + j); s += Color.blue(c) + Color.green(c); } return s / 1681; }
+  private static long alfa(Bitmap b, int x, int y) { long s = 0; for (int i = -6; i <= 6; i++) for (int j = -6; j <= 6; j++) s += Color.alpha(b.getPixel(x + i, y + j)); return s / 169; }
+}

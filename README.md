@@ -39,10 +39,25 @@ Il luogo resta sul telefono. A Open-Meteo, che fornisce il meteo, arrivano solo 
 - Luci delle città: NASA Earth Observatory, Black Marble 2016
 - Terre emerse: Natural Earth
 
+## Compilare
+
+Servono JDK 17 o successivo e un Android SDK con `platforms;android-36` e `build-tools;36.0.0`. Gradle non serve.
+
+```
+ANDROID_SDK=/percorso/sdk ./build.sh   # crea out/Skyly.apk
+ANDROID_SDK=/percorso/sdk ./test.sh    # la prima volta serve Maven
+```
+
+Senza `KEYSTORE` e `KEYSTORE_PASS` l'app viene firmata con una chiave di prova: funziona, ma non può aggiornare quella ufficiale.
+
+## Licenza
+
+Il codice è distribuito con licenza [GNU GPL-3.0](LICENSE).
+
 ## Sostieni il progetto
 
 Skyly è gratis. Se ti piace e vuoi sostenerne lo sviluppo, puoi fare una piccola donazione con [PayPal](https://www.paypal.me/SimonePola92) o [Ko-fi](https://ko-fi.com/simonepola). Grazie!
 
 ---
 
-**In English:** Skyly is a free live wallpaper for Android 8 or later that follows the seasons, the sun and the real weather. The app is in Italian. Download the APK from the [latest release](https://github.com/gipasipoca-source/skyly/releases/latest).
+**In English:** Skyly is a free live wallpaper for Android 8 or later that follows the seasons, the sun and the real weather. The app is in Italian and open source under GPL-3.0. Download the APK from the [latest release](https://github.com/gipasipoca-source/skyly/releases/latest).

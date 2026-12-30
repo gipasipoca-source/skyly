@@ -1,0 +1,46 @@
+package it.stagioni.wallpaper;
+
+import android.content.Context;
+import java.util.Calendar;
+
+/** Traduce "adesso, qui" nello stato della scena. Le scelte di prova (null = reale) servono solo all'anteprima. */
+final class World {
+    Integer tryDay, tryCode; Double tryElev;
+
+    static int seasonDay(long now, double lat) { // nell'emisfero sud le stagioni sono sfasate di sei mesi
+        Calendar k = Calendar.getInstance(); k.setTimeInMillis(now); int d = k.get(Calendar.DAY_OF_YEAR);
+        return lat >= 0 ? Math.min(d, 365) : (d + 181) % 365 + 1;
+    }
+
+    /** Lo sfondo scelto: vale sia per l'anteprima sia per lo sfondo vero. */
+    static int kind(Context c) { int k = Weather.prefs(c).getInt("scene", 0); return k >= 0 && k < Land.NAMES.length ? k : 0; }
+    static void setKind(Context c, int k) { Weather.prefs(c).edit().putInt("scene", k).apply(); }
+
+    /** Colori che Android può usare per la sua tavolozza: cambiano solo con lo sfondo scelto e, dove conta, con la stagione. */
+    static int[] palette(int kind, int day) {
+        int s = day >= 75 && day < 150 ? 0 : day >= 150 && day < 265 ? 1 : day >= 265 && day < 335 ? 2 : 3; // primavera, estate, autunno, inverno
+        switch (kind) {
+            case Land.MARE: return new int[]{0xff2583ab, 0xffd9775a, 0xffe6d2a4};
+            case Land.CITTA: return new int[]{0xffc9744f, 0xff6d8f82, 0xffe6b980};
+            case Land.LAGO: return new int[]{0xff2f7f8a, 0xffb4603f, 0xff6b9440};
+            case Land.SPAZIO: return new int[]{0xff2f62c8, 0xffffb45c, 0xff1d8f6a};
+            case Land.COLLINE: return new int[]{new int[]{0xff7fae45, 0xff5f9134, 0xffc8692c, 0xff8a6a4c}[s], 0xffb4603f, 0xff3c5a35};
+            case Land.GIAPPONE: return new int[]{new int[]{0xffe58fb1, 0xff4d8a38, 0xffc6402c, 0xff66789a}[s], 0xffc8402f, 0xff66789a};
+            case Land.VILLAGGIO: return new int[]{s == 3 ? 0xff5f82b5 : 0xff4f8a45, 0xff8a5a38, 0xff28503a};
+            default: return new int[]{new int[]{0xffe79ab6, 0xff4d8a38, 0xffd8812c, 0xff6a8bb0}[s], 0xffb0563c, 0xff6d8088};
+        }
+    }
+
+    void apply(Context c, Scene s) {
+        long now = System.currentTimeMillis(); Weather.Place p = Weather.placeOrGuess(c);
+        Astro a = Astro.at(now, p.lat, p.lon);
+        if (tryElev != null) { boolean night = tryElev < -10; a.sunElev = tryElev; a.sunX = tryElev < 5 ? .18 : .35; a.moonElev = night ? 38 : -20; a.moonX = .3; a.moonPhase = .4; }
+        Sky k = tryCode == null ? Weather.current(c, now) : Sky.fromCode(tryCode);
+        if (tryCode != null) { k.temp = k.snow > 0 ? -2 : 12; k.ground = k.snow > 0 ? .75f : 0; k.wind = k.storm ? .8f : .25f; }
+        int day = tryDay != null ? tryDay : seasonDay(now, p.lat);
+        if (tryDay != null) a.subLat = 23.44 * Math.sin((day - 80) / 365.0 * 2 * Math.PI) * (p.lat < 0 ? -1 : 1);
+        if (tryElev != null) a.subLon = p.lon + (tryElev < -10 ? -150 : tryElev < 5 ? -84 : -28);
+        Space.View v = new Space.View(); v.lat = p.lat; v.lon = p.lon; v.day = day; v.subLat = a.subLat; v.subLon = a.subLon; v.sky = k; Space.res = c.getApplicationContext().getResources();
+        s.space = v; s.kind = kind(c); s.astro = a; s.sky = k; s.day = tryDay != null ? tryDay : seasonDay(now, p.lat);
+    }
+}

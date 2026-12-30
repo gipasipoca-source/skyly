@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources><string name="app">Skyly</string><string name="desc">Un paesaggio che segue le stagioni, il sole e il meteo reale</string><color name="cielo">#4C97DC</color>
+<color name="bg">#F2F2F4</color><bool name="chiaro">true</bool><style name="App" parent="@android:style/Theme.DeviceDefault.NoActionBar"><item name="android:statusBarColor">@android:color/transparent</item><item name="android:navigationBarColor">@android:color/transparent</item><item name="android:windowBackground">@color/bg</item></style></resources>
