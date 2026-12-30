@@ -141,8 +141,8 @@ public class MainActivity extends Activity {
         heading(p, "Lo sfondo"); LinearLayout r = rows(p); row(r, "Fotogrammi al secondo", false).setText("30"); row(r, "Con risparmio energetico", false).setText("10"); row(r, "A schermo spento", false).setText("fermo");
         heading(p, "Informazioni"); r = rows(p); String v = "";
         try { v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (PackageManager.NameNotFoundException e) { /* è questa app: c'è sempre */ }
-        row(r, "Versione", false).setText(v); row(r, "Dati meteo", false).setText("Open-Meteo.com, CC BY 4.0");  row(r, "Luci notturne", false).setText("NASA Earth Observatory");
-        LinearLayout q = card(p); note(q, "Il luogo resta sul telefono. A Open-Meteo arrivano solo le coordinate, arrotondate a circa un chilometro, e il nome della città quando la cerchi.");
+        row(r, "Versione", false).setText(v); row(r, "Dati meteo", false).setText("Open-Meteo.com, CC BY 4.0");  row(r, "Stazioni", false).setText("aviationweather.gov"); row(r, "Luci notturne", false).setText("NASA Earth Observatory");
+        LinearLayout q = card(p); note(q, "Il luogo resta sul telefono. A Open-Meteo arrivano solo le coordinate, arrotondate a circa dieci chilometri, e il nome della città quando la cerchi. Ad aviationweather.gov, che dice se piove davvero alla stazione vicina, arriva solo la zona.");
         sostieni(p);
     }
 
