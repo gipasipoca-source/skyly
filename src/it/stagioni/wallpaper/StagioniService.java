@@ -16,7 +16,7 @@ public class StagioniService extends WallpaperService {
         private final Scene scene = new Scene(false); private final World world = new World();
         private HandlerThread thread; private Handler h;
         // usati solo dal thread di disegno
-        private boolean visible, surface; private int[] colors; private long last, lastWorld; private int fps = 30; private boolean keep;
+        private boolean visible, surface; private int[] colors; private long last, lastWorld; private int fps = 30; private boolean keep; private long lastLock;
         private final Choreographer.FrameCallback frame = this::frame;
 
         @Override public void onCreate(SurfaceHolder holder) {
@@ -28,19 +28,21 @@ public class StagioniService extends WallpaperService {
             ConditionVariable done = new ConditionVariable(); h.post(() -> { surface = false; Choreographer.getInstance().removeFrameCallback(frame); done.open(); }); done.block(1000);
             super.onSurfaceDestroyed(holder);
         }
-        @Override public void onVisibilityChanged(boolean v) { h.post(() -> { visible = v; if (v) { last = 0; lastWorld = 0; kick(); } else Choreographer.getInstance().removeFrameCallback(frame); }); }
+        @Override public void onVisibilityChanged(boolean v) { h.post(() -> { visible = v; if (v) { last = 0; lastWorld = 0; lastLock = 0; scene.calmSky(locked()); kick(); } else Choreographer.getInstance().removeFrameCallback(frame); }); }
         @Override public void onOffsetsChanged(float x, float y, float sx, float sy, int px, int py) { scene.offset = sx > 0 && sx < 1 ? x : .5f; }
         @Override public void onDestroy() { h.post(scene::close); thread.quitSafely(); super.onDestroy(); }
 
-        /** Così la tavolozza di Android 12+ (e il tema Dinamico) segue lo sfondo scelto. */
-        @Override public WallpaperColors onComputeColors() { World w = new World(); Scene s = new Scene(false); w.apply(StagioniService.this, s); int[] k = World.palette(s.kind, s.day); s.close(); return new WallpaperColors(Color.valueOf(k[0]), Color.valueOf(k[1]), Color.valueOf(k[2])); }
+        /** Così la tavolozza di Android 12+ (e il tema Dinamico) segue lo sfondo scelto, e l'orologio della schermata di blocco è chiaro. */
+        @Override public WallpaperColors onComputeColors() { World w = new World(); Scene s = new Scene(false); w.apply(StagioniService.this, s); WallpaperColors k = World.wallpaperColors(s.kind, s.day); s.close(); return k; }
 
+        private boolean locked() { return !isPreview() && ((android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE)).isKeyguardLocked(); }
         private void kick() { Choreographer k = Choreographer.getInstance(); k.removeFrameCallback(frame); if (visible && surface) k.postFrameCallback(frame); }
         /** Un fotogramma, a tempo con lo schermo: così il movimento è regolare. */
         private void frame(long ns) {
             if (!visible || !surface) return;
             long now = SystemClock.uptimeMillis();
-            if (lastWorld == 0 || now - lastWorld > 15000) { lastWorld = now; fps = World.fps(StagioniService.this); keep = World.keepFps(StagioniService.this); world.apply(StagioniService.this, scene); int[] now3 = World.palette(scene.kind, scene.day); if (!java.util.Arrays.equals(now3, colors)) { colors = now3; if (Build.VERSION.SDK_INT >= 27) new Handler(Looper.getMainLooper()).post(this::notifyColorsChanged); } Weather.refreshIfNeeded(StagioniService.this, () -> h.post(() -> lastWorld = 0)); }
+            if (lastWorld == 0 || now - lastWorld > 15000) { lastWorld = now; fps = World.fps(StagioniService.this); keep = World.keepFps(StagioniService.this); world.apply(StagioniService.this, scene); int[] now3 = World.colors(scene.kind, scene.day); if (!java.util.Arrays.equals(now3, colors)) { colors = now3; if (Build.VERSION.SDK_INT >= 27) new Handler(Looper.getMainLooper()).post(this::notifyColorsChanged); } Weather.refreshIfNeeded(StagioniService.this, () -> h.post(() -> lastWorld = 0)); }
+            if (now - lastLock > 300) { lastLock = now; scene.locked = locked(); }
             Canvas c = null; SurfaceHolder sh = getSurfaceHolder();
             try { c = sh.getSurface().lockHardwareCanvas(); scene.draw(c, last == 0 ? .033f : (ns - last) / 1e9f); }
             catch (IllegalStateException | IllegalArgumentException e) { android.util.Log.w("Stagioni", "fotogramma saltato: " + e); }

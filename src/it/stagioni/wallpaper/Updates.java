@@ -71,7 +71,7 @@ final class Updates {
 
     // --- novità: una finestra sola dopo l'aggiornamento, mai alla prima installazione
     static final String[] NEWS = {
-        "In Dettagli puoi ignorare il risparmio energetico: lo sfondo tiene i 30 o 60 fotogrammi scelti invece di scendere a 10. È spento finché non lo attivi, perché usa più batteria."};
+        "Orologio e data della schermata di blocco più leggibili: lo sfondo si dichiara scuro ad Android, così possono diventare chiari, e di giorno il cielo dietro si scurisce un po' a schermo bloccato."};
     static boolean newsDue(Context c) { PackageInfo i = self(c); return i.firstInstallTime != i.lastUpdateTime && prefs(c).getLong("news", 0) < code(c); }
     static void newsShown(Context c) { prefs(c).edit().putLong("news", code(c)).apply(); }
 }

@@ -39,6 +39,20 @@ final class World {
         }
     }
 
+    /** Colori da dichiarare ad Android: le tinte dello sfondo, ma scure. Orologio e scritte della schermata di blocco si regolano su queste e diventano chiari; con le tinte medie il sistema li faceva scuri. La tavolozza guarda la tinta e non cambia. */
+    static int[] colors(int kind, int day) {
+        int[] k = palette(kind, day); float[] q = new float[3];
+        for (int i = 0; i < k.length; i++) { android.graphics.Color.colorToHSV(k[i], q); q[1] = Math.min(1, q[1] * 1.3f); q[2] = .30f - .06f * i; k[i] = android.graphics.Color.HSVToColor(q); }
+        return k;
+    }
+    static android.app.WallpaperColors wallpaperColors(int kind, int day) {
+        int[] k = colors(kind, day);
+        if (android.os.Build.VERSION.SDK_INT >= 31) return new android.app.WallpaperColors(android.graphics.Color.valueOf(k[0]), android.graphics.Color.valueOf(k[1]), android.graphics.Color.valueOf(k[2]), android.app.WallpaperColors.HINT_SUPPORTS_DARK_THEME);
+        android.graphics.Bitmap m = android.graphics.Bitmap.createBitmap(20, 20, android.graphics.Bitmap.Config.ARGB_8888); // prima di Android 12 il segnale "sfondo scuro" lo ricava solo il sistema, da un'immagine
+        for (int y = 0; y < 20; y++) for (int x = 0; x < 20; x++) m.setPixel(x, y, y < 11 ? k[0] : y < 16 ? k[1] : k[2]);
+        return android.app.WallpaperColors.fromBitmap(m);
+    }
+
     void apply(Context c, Scene s) {
         long now = System.currentTimeMillis(); Weather.Place p = Weather.placeOrGuess(c);
         Astro a = Astro.at(now, p.lat, p.lon);

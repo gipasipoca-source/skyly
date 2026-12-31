@@ -14,6 +14,11 @@ final class Scene {
     volatile float offset = .5f;
     volatile Space.View space = new Space.View();
 
+    /** Schermata di blocco: il cielo dietro l'orologio, che è chiaro, si scurisce quanto basta per leggerlo. */
+    volatile boolean locked; private float shade;
+    /** Quando lo sfondo ricompare il velo c'è già, senza dissolvenza. */
+    void calmSky(boolean on) { locked = on; shade = on ? 1 : 0; }
+
     private int w, h; private float U;
     private Land land, old; private volatile Land pending; private volatile boolean building; private float fade = 1;
     private ExecutorService pool;
@@ -128,6 +133,7 @@ final class Scene {
         cloud += (s.cloud - cloud) * k; rain += (s.rain - rain) * k; snow += (s.snow - snow) * k; fog += (s.fog - fog) * k; wind += (s.wind - wind) * k;
         elev += ((float) a.sunElev - elev) * k; moonEl += ((float) a.moonElev - moonEl) * k;
         windRun += dt * (.25 + wind);
+        shade += Math.max(-dt / .35f, Math.min(dt / .35f, (locked ? 1 : 0) - shade));
         ensureLand(dt); if (land != null) hz0 += (Land.horizon(land.kind) - hz0) * (land.kind == Land.VALLE && hz0 == .5f ? 0 : t < .3 ? 1 : k);
 
         if (land == null ? kind == Land.SPAZIO : land.kind == Land.SPAZIO) { orbit(c, s, a); return; }
@@ -160,6 +166,18 @@ final class Scene {
         else landscape(c, land, 1, li, hor, mid, px, dayl, s, a, clear);
         falling(c, li);
         if (rain > .02f) rain(c, dayl); if (snow > .02f) snow(c, dayl);
+        if (shade > 0) veil(c, Land.lerpColor(Land.lerpColor(top, mid, .55f), Land.lerpColor(Land.lerpColor(0x222a3f, gloom > .5f ? 0xd2d9e0 : 0xffffff, dayl), 0xffc4a0, .8f * Land.smooth(-9, -1, elev) * (1 - Land.smooth(4, 14, elev)) * (1 - gloom)), .6f * Math.min(1, cloud * 1.6f)));
+    }
+
+    /** Quanto nero serve perché il bianco sul colore k abbia contrasto 4 a 1. */
+    static float veilAlpha(int k) {
+        double lum = .2126 * lin(Color.red(k)) + .7152 * lin(Color.green(k)) + .0722 * lin(Color.blue(k)), max = 1.05 / 4 - .05;
+        return lum <= max ? 0 : (float) Math.min(.48, 1 - Math.pow(max / lum, 1 / 2.2));
+    }
+    private static double lin(int v) { return Math.pow(v / 255.0, 2.2); }
+    private void veil(Canvas c, int k) {
+        float a = veilAlpha(k) * shade; if (a < .01f) return; p.setAlpha(255);
+        p.setShader(new LinearGradient(0, 0, 0, h * .52f, new int[]{alpha(0x060d1c, a), alpha(0x060d1c, a), alpha(0x060d1c, a * .45f), 0x00060d1c}, new float[]{0, .55f, .80f, 1}, Shader.TileMode.CLAMP)); c.drawRect(0, 0, w, h * .52f, p); p.setShader(null);
     }
 
     private float flash(Sky s, Canvas c) { // un solo bagliore morbido, mai più di uno ogni 7 secondi
