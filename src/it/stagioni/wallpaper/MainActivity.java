@@ -143,7 +143,9 @@ public class MainActivity extends Activity {
         heading(p, "Lo sfondo"); LinearLayout s = card(p); label(s, "Fotogrammi al secondo"); ((LinearLayout.LayoutParams) s.getChildAt(0).getLayoutParams()).topMargin = 0;
         seg(s, new String[]{"30", "60"}, 2, World.fps(this) == 60 ? 1 : 0, i -> { World.setFps(this, i == 1 ? 60 : 30); preview.invalidate(); });
         note(s, "Con 60 pioggia, neve e nuvole sono più fluide, ma lo sfondo usa più batteria."); ((LinearLayout.LayoutParams) s.getChildAt(s.getChildCount() - 1).getLayoutParams()).topMargin = px(12);
-        LinearLayout r = rows(p); row(r, "Con risparmio energetico", false).setText("10 al secondo"); row(r, "A schermo spento", false).setText("fermo");
+        toggle(s, "Ignora il risparmio energetico", World.keepFps(this), k -> World.setKeepFps(this, k));
+        note(s, "Se è spento, con il risparmio energetico attivo lo sfondo scende a 10 fotogrammi. Se è acceso tiene quelli scelti sopra e usa più batteria.");
+        LinearLayout r = rows(p); row(r, "A schermo spento", false).setText("fermo");
         updates.card(p);
         heading(p, "Informazioni"); r = rows(p); row(r, "Dati meteo", false).setText("Open-Meteo.com, CC BY 4.0");  row(r, "Stazioni", false).setText("aviationweather.gov"); row(r, "Luci notturne", false).setText("NASA Earth Observatory");
         LinearLayout q = card(p); note(q, "Il luogo resta sul telefono. A Open-Meteo arrivano solo le coordinate, arrotondate a circa dieci chilometri, e il nome della città quando la cerchi. Ad aviationweather.gov, che dice se piove davvero alla stazione vicina, arriva solo la zona. A GitHub si chiede soltanto qual è l'ultima versione, senza inviare dati tuoi.");
@@ -245,6 +247,11 @@ public class MainActivity extends Activity {
     void add(LinearLayout into, View v, int top) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, v instanceof Button ? px(52) : -2); p.topMargin = px(top); into.addView(v, p); }
     void heading(LinearLayout into, String s) { TextView t = text(s, 14, look.muted); t.setTypeface(Typeface.DEFAULT_BOLD); t.setPadding(px(22), px(8), px(22), px(9)); into.addView(t); }
     void label(LinearLayout into, String s) { TextView t = text(s, 15, look.label); add(into, t, 18); ((LinearLayout.LayoutParams) t.getLayoutParams()).bottomMargin = px(10); }
+    private void toggle(LinearLayout into, String s, boolean on, java.util.function.Consumer<Boolean> set) {
+        Switch t = new Switch(this); t.setText(s); t.setTextSize(15); t.setTextColor(look.label); t.setMinHeight(px(48)); t.setSwitchPadding(px(12)); t.setChecked(on);
+        int[][] st = {{android.R.attr.state_checked}, {}}; t.setThumbTintList(new ColorStateList(st, new int[]{look.accent, look.muted})); t.setTrackTintList(new ColorStateList(st, new int[]{look.accent, look.muted}));
+        t.setOnCheckedChangeListener((v, k) -> set.accept(k)); add(into, t, 12);
+    }
     void note(LinearLayout into, String s) { TextView t = text(s, 13, look.muted); t.setLineSpacing(0, 1.25f); add(into, t, 0); }
     private LinearLayout box(LinearLayout into, int pad) { LinearLayout c = column(); c.setBackground(shape(look.card, look.radius, look.edge)); c.setElevation(px(1)); c.setPadding(px(22), px(pad), px(22), px(pad)); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.bottomMargin = px(14); into.addView(c, p); return c; }
     LinearLayout card(LinearLayout into) { return box(into, 22); }

@@ -135,7 +135,9 @@ public class Checks {
   /** La scelta 30/60 in Dettagli si salva; un valore strano vale 30. */
   @Test public void fotogrammi() {
     android.content.Context c = RuntimeEnvironment.getApplication(); assertEquals(30, World.fps(c)); android.os.Bundle b = new android.os.Bundle(); b.putInt("tab", 2); Activity act = Robolectric.buildActivity(MainActivity.class).setup(b).get();
-    tap(act.getWindow().getDecorView(), "60"); assertEquals(60, World.fps(c)); World.setFps(c, 144); assertEquals(30, World.fps(c)); act.finish();
+    tap(act.getWindow().getDecorView(), "60"); assertEquals(60, World.fps(c)); World.setFps(c, 144); assertEquals(30, World.fps(c));
+    assertFalse(World.keepFps(c)); tap(act.getWindow().getDecorView(), "Ignora il risparmio energetico"); assertTrue(World.keepFps(c));
+    assertEquals(10, World.target(60, true, false)); assertEquals(60, World.target(60, true, true)); assertEquals(30, World.target(30, true, true)); assertEquals(60, World.target(60, false, false)); act.finish();
   }
   static String CASES = System.getProperty("ui", "");
   @Test public void schermate() throws Exception {

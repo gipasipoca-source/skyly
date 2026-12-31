@@ -16,7 +16,7 @@ public class StagioniService extends WallpaperService {
         private final Scene scene = new Scene(false); private final World world = new World();
         private HandlerThread thread; private Handler h;
         // usati solo dal thread di disegno
-        private boolean visible, surface; private int[] colors; private long last, lastWorld; private int fps = 30;
+        private boolean visible, surface; private int[] colors; private long last, lastWorld; private int fps = 30; private boolean keep;
         private final Choreographer.FrameCallback frame = this::frame;
 
         @Override public void onCreate(SurfaceHolder holder) {
@@ -40,14 +40,14 @@ public class StagioniService extends WallpaperService {
         private void frame(long ns) {
             if (!visible || !surface) return;
             long now = SystemClock.uptimeMillis();
-            if (lastWorld == 0 || now - lastWorld > 15000) { lastWorld = now; fps = World.fps(StagioniService.this); world.apply(StagioniService.this, scene); int[] now3 = World.palette(scene.kind, scene.day); if (!java.util.Arrays.equals(now3, colors)) { colors = now3; if (Build.VERSION.SDK_INT >= 27) new Handler(Looper.getMainLooper()).post(this::notifyColorsChanged); } Weather.refreshIfNeeded(StagioniService.this, () -> h.post(() -> lastWorld = 0)); }
+            if (lastWorld == 0 || now - lastWorld > 15000) { lastWorld = now; fps = World.fps(StagioniService.this); keep = World.keepFps(StagioniService.this); world.apply(StagioniService.this, scene); int[] now3 = World.palette(scene.kind, scene.day); if (!java.util.Arrays.equals(now3, colors)) { colors = now3; if (Build.VERSION.SDK_INT >= 27) new Handler(Looper.getMainLooper()).post(this::notifyColorsChanged); } Weather.refreshIfNeeded(StagioniService.this, () -> h.post(() -> lastWorld = 0)); }
             Canvas c = null; SurfaceHolder sh = getSurfaceHolder();
             try { c = sh.getSurface().lockHardwareCanvas(); scene.draw(c, last == 0 ? .033f : (ns - last) / 1e9f); }
             catch (IllegalStateException | IllegalArgumentException e) { android.util.Log.w("Stagioni", "fotogramma saltato: " + e); }
             finally { if (c != null) try { sh.getSurface().unlockCanvasAndPost(c); } catch (IllegalStateException | IllegalArgumentException e) { android.util.Log.w("Stagioni", "superficie persa: " + e); } }
             last = ns;
             boolean saver = ((PowerManager) getSystemService(POWER_SERVICE)).isPowerSaveMode();
-            long wait = 1000 / (saver ? 10 : fps) - 4 - (System.nanoTime() - ns) / 1_000_000; // 4 ms di margine per non saltare il battito dello schermo giusto
+            long wait = 1000 / World.target(fps, saver, keep) - 4 - (System.nanoTime() - ns) / 1_000_000; // 4 ms di margine per non saltare il battito dello schermo giusto
             Choreographer.getInstance().postFrameCallbackDelayed(frame, Math.max(0, wait));
         }
     }
