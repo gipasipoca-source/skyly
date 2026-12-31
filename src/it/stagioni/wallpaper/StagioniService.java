@@ -28,7 +28,7 @@ public class StagioniService extends WallpaperService {
             ConditionVariable done = new ConditionVariable(); h.post(() -> { surface = false; Choreographer.getInstance().removeFrameCallback(frame); done.open(); }); done.block(1000);
             super.onSurfaceDestroyed(holder);
         }
-        @Override public void onVisibilityChanged(boolean v) { h.post(() -> { visible = v; if (v) { last = 0; lastWorld = 0; lastLock = 0; scene.calmSky(locked()); kick(); } else Choreographer.getInstance().removeFrameCallback(frame); }); }
+        @Override public void onVisibilityChanged(boolean v) { h.post(() -> { visible = v; if (v) { last = 0; lastWorld = 0; lastLock = 0; boolean k = locked(); if (k && Build.VERSION.SDK_INT >= 27) new Handler(Looper.getMainLooper()).post(this::notifyColorsChanged); scene.calmSky(k); kick(); } else Choreographer.getInstance().removeFrameCallback(frame); }); }
         @Override public void onOffsetsChanged(float x, float y, float sx, float sy, int px, int py) { scene.offset = sx > 0 && sx < 1 ? x : .5f; }
         @Override public void onDestroy() { h.post(scene::close); thread.quitSafely(); super.onDestroy(); }
 
@@ -42,7 +42,7 @@ public class StagioniService extends WallpaperService {
             if (!visible || !surface) return;
             long now = SystemClock.uptimeMillis();
             if (lastWorld == 0 || now - lastWorld > 15000) { lastWorld = now; fps = World.fps(StagioniService.this); keep = World.keepFps(StagioniService.this); world.apply(StagioniService.this, scene); int[] now3 = World.colors(scene.kind, scene.day); if (!java.util.Arrays.equals(now3, colors)) { colors = now3; if (Build.VERSION.SDK_INT >= 27) new Handler(Looper.getMainLooper()).post(this::notifyColorsChanged); } Weather.refreshIfNeeded(StagioniService.this, () -> h.post(() -> lastWorld = 0)); }
-            if (now - lastLock > 300) { lastLock = now; scene.locked = locked(); }
+            if (now - lastLock > 300) { lastLock = now; boolean k = locked(); if (k && !scene.locked && Build.VERSION.SDK_INT >= 27) new Handler(Looper.getMainLooper()).post(this::notifyColorsChanged); scene.locked = k; }
             Canvas c = null; SurfaceHolder sh = getSurfaceHolder();
             try { c = sh.getSurface().lockHardwareCanvas(); scene.draw(c, last == 0 ? .033f : (ns - last) / 1e9f); }
             catch (IllegalStateException | IllegalArgumentException e) { android.util.Log.w("Stagioni", "fotogramma saltato: " + e); }

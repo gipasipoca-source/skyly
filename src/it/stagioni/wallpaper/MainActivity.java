@@ -172,10 +172,16 @@ public class MainActivity extends Activity {
         w.apply(this, preview.scene); preview.invalidate();
         Weather.Place p = Weather.place(this); long at = Weather.updatedAt(this);
         vPlace.setText(p == null ? "in cerca…" : p.name); vTime.setText(at == 0 ? "in attesa…" : android.text.format.DateUtils.isToday(at) ? DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(at)) : DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(at)));
-        WallpaperInfo wi = null; try { wi = ((WallpaperManager) getSystemService(WALLPAPER_SERVICE)).getWallpaperInfo(); } catch (RuntimeException e) { /* alcuni telefoni lo negano: resta il pulsante normale */ }
-        boolean on = wi != null && getPackageName().equals(wi.getPackageName()); apply.setText(on ? "Sfondo attivo" : "Imposta come sfondo"); apply.setTextColor(on ? look.ok : look.onAccent); apply.setBackground(ripple(on ? look.okSoft : look.accent, 26));
+        boolean home = active(WallpaperManager.FLAG_SYSTEM), on = home || active(WallpaperManager.FLAG_LOCK); apply.setText(applyText(home, on)); apply.setTextColor(on ? look.ok : look.onAccent); apply.setBackground(ripple(on ? look.okSoft : look.accent, 26));
         Weather.refreshIfNeeded(this, () -> runOnUiThread(this::refresh));
     }
+    /** Skyly è lo sfondo della Home o della schermata di blocco. Prima di Android 14 si può sapere solo della Home. */
+    private boolean active(int which) {
+        WallpaperManager m = (WallpaperManager) getSystemService(WALLPAPER_SERVICE); WallpaperInfo i = null;
+        try { i = which == WallpaperManager.FLAG_SYSTEM ? m.getWallpaperInfo() : Build.VERSION.SDK_INT >= 34 ? m.getWallpaperInfo(which) : null; } catch (RuntimeException e) { /* alcuni telefoni lo negano: resta il pulsante normale */ }
+        return i != null && getPackageName().equals(i.getPackageName());
+    }
+    static String applyText(boolean home, boolean on) { return home ? "Sfondo attivo" : on ? "Attivo nella schermata di blocco" : "Imposta come sfondo"; }
     private void choose(Weather.Place p) { Weather.setPlace(this, p); refresh(); }
 
     // --- finestre
