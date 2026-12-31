@@ -71,8 +71,7 @@ final class Updates {
 
     // --- novità: una finestra sola dopo l'aggiornamento, mai alla prima installazione
     static final String[] NEWS = {
-        "In Dettagli scegli se lo sfondo va a 30 o a 60 fotogrammi al secondo. Con 60 la pioggia è più fluida, ma si usa più batteria.",
-        "Pioggia e cielo coperto sono più leggeri da disegnare e il movimento è più regolare."};
+        "In Dettagli puoi ignorare il risparmio energetico: lo sfondo tiene i 30 o 60 fotogrammi scelti invece di scendere a 10. È spento finché non lo attivi, perché usa più batteria."};
     static boolean newsDue(Context c) { PackageInfo i = self(c); return i.firstInstallTime != i.lastUpdateTime && prefs(c).getLong("news", 0) < code(c); }
     static void newsShown(Context c) { prefs(c).edit().putLong("news", code(c)).apply(); }
 }

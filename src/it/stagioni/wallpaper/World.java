@@ -19,6 +19,10 @@ final class World {
     /** Fotogrammi al secondo: 30 o 60, a scelta. */
     static int fps(Context c) { return Weather.prefs(c).getInt("fps", 30) == 60 ? 60 : 30; }
     static void setFps(Context c, int f) { Weather.prefs(c).edit().putInt("fps", f).apply(); }
+    /** Con il risparmio energetico lo sfondo scende a 10, a meno che non si sia scelto di tenere i fotogrammi. */
+    static boolean keepFps(Context c) { return Weather.prefs(c).getBoolean("fpsSaver", false); }
+    static void setKeepFps(Context c, boolean k) { Weather.prefs(c).edit().putBoolean("fpsSaver", k).apply(); }
+    static int target(int fps, boolean saver, boolean keep) { return saver && !keep ? 10 : fps; }
 
     /** Colori che Android può usare per la sua tavolozza: cambiano solo con lo sfondo scelto e, dove conta, con la stagione. */
     static int[] palette(int kind, int day) {
