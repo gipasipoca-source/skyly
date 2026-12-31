@@ -146,11 +146,12 @@ public class Checks {
       for (int i = 0; i < 3; i++) { float[] x = new float[3], y = new float[3]; Color.colorToHSV(p[i], x); Color.colorToHSV(c[i], y); assertTrue(q, Math.abs(x[0] - y[0]) < 6); assertTrue(q, Color.luminance(c[i]) < .08); }
       int d = c[0]; assertTrue(q + " tinta persa", Math.max(Color.red(d), Math.max(Color.green(d), Color.blue(d))) - Math.min(Color.red(d), Math.min(Color.green(d), Color.blue(d))) >= 24); }
     assertEquals(0, Scene.veilAlpha(0xff101c45), 0); assertTrue(Scene.veilAlpha(0xff86bdea) > .2f);
+    assertEquals("Imposta come sfondo", MainActivity.applyText(false, false)); assertEquals("Attivo nella schermata di blocco", MainActivity.applyText(false, true)); assertEquals("Sfondo attivo", MainActivity.applyText(true, true));
     String bad = ""; // velo solo a schermo bloccato, e contrasto del bianco sul cielo dove sta l'orologio
     for (int code : new int[]{0, 2, 3, 45, 61, 71}) for (int el : new int[]{-30, 0, 20, 50}) { Bitmap[] b = new Bitmap[2];
       for (int m = 0; m < 2; m++) { Scene s = new Scene(true); s.kind = Land.LAGO; s.day = 365; Astro a = new Astro(); a.sunElev = el; a.sunX = .5; a.moonElev = -20; s.astro = a; s.sky = Sky.fromCode(code); s.resize(360, 740); s.calmSky(m == 1); b[m] = Bitmap.createBitmap(360, 740, Bitmap.Config.ARGB_8888); s.draw(new Canvas(b[m]), .03f); s.draw(new Canvas(b[m]), .03f); s.close(); }
       double[] l = new double[2]; for (int m = 0; m < 2; m++) { int n = 0; for (int y = 40; y < 190; y += 3) for (int x = 10; x < 350; x += 5) { l[m] += Color.luminance(b[m].getPixel(x, y)); n++; } l[m] /= n; }
-      double c0 = 1.05 / (l[0] + .05), c1 = 1.05 / (l[1] + .05); System.out.printf("VELO codice %d sole %d: contrasto %.1f -> %.1f%n", code, el, c0, c1); if (c1 < 3) bad += code + "/" + el + " "; }
+      double c0 = .82 / (l[0] + .05), c1 = .82 / (l[1] + .05); /* orologio #c1e8ff */ System.out.printf("VELO codice %d sole %d: contrasto %.1f -> %.1f%n", code, el, c0, c1); if (c1 < 3) bad += code + "/" + el + " "; }
     assertEquals("", bad);
   }
   static String CASES = System.getProperty("ui", "");

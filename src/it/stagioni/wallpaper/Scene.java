@@ -169,10 +169,10 @@ final class Scene {
         if (shade > 0) veil(c, Land.lerpColor(Land.lerpColor(top, mid, .55f), Land.lerpColor(Land.lerpColor(0x222a3f, gloom > .5f ? 0xd2d9e0 : 0xffffff, dayl), 0xffc4a0, .8f * Land.smooth(-9, -1, elev) * (1 - Land.smooth(4, 14, elev)) * (1 - gloom)), .6f * Math.min(1, cloud * 1.6f)));
     }
 
-    /** Quanto nero serve perché il bianco sul colore k abbia contrasto 4 a 1. */
+    /** Quanto nero serve perché un azzurro chiaro, il colore che Android dà spesso all'orologio, abbia contrasto 4 a 1 sul colore k. */
     static float veilAlpha(int k) {
-        double lum = .2126 * lin(Color.red(k)) + .7152 * lin(Color.green(k)) + .0722 * lin(Color.blue(k)), max = 1.05 / 4 - .05;
-        return lum <= max ? 0 : (float) Math.min(.48, 1 - Math.pow(max / lum, 1 / 2.2));
+        double lum = .2126 * lin(Color.red(k)) + .7152 * lin(Color.green(k)) + .0722 * lin(Color.blue(k)), max = (.77 + .05) / 4 - .05;
+        return lum <= max ? 0 : (float) Math.min(.58, 1 - Math.pow(max / lum, 1 / 2.2));
     }
     private static double lin(int v) { return Math.pow(v / 255.0, 2.2); }
     private void veil(Canvas c, int k) {
