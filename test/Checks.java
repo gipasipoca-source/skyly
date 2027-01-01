@@ -219,11 +219,16 @@ public class Checks {
     }
   /** Un giro intero del drago (volo, gemme, sfera e ladro) si disegna senza errori, e senza sfera quando non esce. */
   @Test public void giroDelDrago() {
-    Bitmap b = Bitmap.createBitmap(180, 390, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); for (int r = 0; r < 2; r++) { Scene.rare = r; Scene s = new Scene(true); s.kind = Land.DRAGHI; s.resize(180, 390); for (int i = 0; i < 400; i++) s.draw(c, .5f); s.close(); } Scene.rare = .15;
+    Bitmap b = Bitmap.createBitmap(180, 390, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); for (int r = 0; r < 2; r++) { Scene.rare = r; Scene s = new Scene(true); s.kind = Land.DRAGHI; s.resize(180, 390); for (int i = 0; i < 600; i++) s.draw(c, .2f); s.close(); } Scene.rare = .15;
   }
   /** A ogni atterraggio lo scrigno riceve due gemme, e il conto resta salvato. Col temporale il drago non c'è e non cresce. */
   @Test public void scrigno() {
     android.content.Context x = RuntimeEnvironment.getApplication(); Bitmap b = Bitmap.createBitmap(180, 390, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); new World().apply(x, new Scene(true)); int was = Scene.hoard;
-    Scene s = new Scene(true); s.kind = Land.DRAGHI; s.resize(180, 390); for (int i = 0; i < 430; i++) s.draw(c, .2f); assertEquals(was + 2, Scene.hoard); s.close(); new World().apply(x, new Scene(true)); assertEquals(was + 2, Weather.prefs(x).getInt("hoard", 0));
+    for (int r = 0; r < 2; r++) { Scene.rare = r; Scene s = new Scene(true); s.kind = Land.DRAGHI; s.resize(180, 390); for (int i = 0; i < 445; i++) s.draw(c, .2f); assertEquals(was + 2 + 2 * r, Scene.hoard); s.close(); } Scene.rare = .15; new World().apply(x, new Scene(true)); assertEquals(was + 4, Weather.prefs(x).getInt("hoard", 0));
+  }
+  /** Il drago si sposta sempre senza salti: volo, atterraggio, corsa, inseguimento e decollo. */
+  @Test public void dragoSenzaSalti() {
+    Bitmap b = Bitmap.createBitmap(180, 390, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b);
+    for (int r = 0; r < 2; r++) { Scene.rare = r; Scene s = new Scene(true); s.kind = Land.DRAGHI; s.resize(180, 390); float x = 0, y = 0, worst = 0; int at = 0; for (int i = 0; i < 1000; i++) { s.draw(c, .1f); float d = (float) Math.hypot(s.dgX - x, s.dgY - y); if (i > 2 && d > worst) { worst = d; at = i; } x = s.dgX; y = s.dgY; } s.close(); System.out.println("passo massimo " + worst / 180 + " a " + at * .1f); assertTrue("salto di " + worst + " a " + at * .1f, worst < 180 * .065f); } Scene.rare = .15;
   }
 }
