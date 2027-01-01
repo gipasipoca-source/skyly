@@ -30,11 +30,14 @@ public class MainActivity extends Activity {
     private final View[] pick = new View[Land.NAMES.length]; private Button apply;
     private TextView vPlace, vTime; private UpdateUi updates;
 
+    /** Con 120 fotogrammi anche l'anteprima chiede lo schermo a 120 Hz. */
+    private void screenRate() { android.view.WindowManager.LayoutParams a = getWindow().getAttributes(); a.preferredRefreshRate = World.fps(this) == 120 ? 120 : 0; getWindow().setAttributes(a); }
+
     private final class Preview extends View {
         final Scene scene = new Scene(false); private long last;
         Preview(Context c) { super(c); setContentDescription("Anteprima dello sfondo. Tocca per vederla a tutto schermo."); }
         @Override protected void onSizeChanged(int w, int h, int ow, int oh) { if (w > 0 && h > 0) scene.resize(w, h); }
-        @Override protected void onDraw(Canvas c) { long n = SystemClock.uptimeMillis(); scene.draw(c, last == 0 ? .016f : (n - last) / 1000f); last = n; if (isShown()) { if (World.fps(MainActivity.this) == 60) postInvalidateOnAnimation(); else postInvalidateDelayed(28); } }
+        @Override protected void onDraw(Canvas c) { long n = SystemClock.uptimeMillis(); int f = World.fps(MainActivity.this); scene.fast = f >= 60; scene.draw(c, last == 0 ? .016f : (n - last) / 1000f); last = n; if (isShown()) { if (f >= 60) postInvalidateOnAnimation(); else postInvalidateDelayed(28); } }
         @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); last = 0; invalidate(); }
         /** Il primo disegno può arrivare prima che la finestra sia visibile: qui l'animazione riparte comunque. */
         @Override public void onVisibilityAggregated(boolean v) { super.onVisibilityAggregated(v); if (v) { last = 0; invalidate(); } }
@@ -68,7 +71,7 @@ public class MainActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("tab", tab); }
     @Override public void onConfigurationChanged(android.content.res.Configuration c) { super.onConfigurationChanged(c); measureHead(); }
-    @Override protected void onResume() { super.onResume(); if (Look.of(this).signature() != look.signature()) { recreate(); return; } tick.run(); preview.invalidate(); updates.resume(); }
+    @Override protected void onResume() { super.onResume(); if (Look.of(this).signature() != look.signature()) { recreate(); return; } screenRate(); tick.run(); preview.invalidate(); updates.resume(); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); updates.intent(i); }
     @Override protected void onStop() { super.onStop(); updates.stop(); }
     @Override protected void onPause() { super.onPause(); updates.pause(); preview.removeCallbacks(tick); }
@@ -141,8 +144,8 @@ public class MainActivity extends Activity {
         seg(c, Look.NAMES, 3, cur, i -> { Weather.prefs(this).edit().putString("theme", Look.IDS[i]).commit(); recreate(); });
         note(c, "Automatico segue il tema di Android. Amoled usa il nero puro. " + (Build.VERSION.SDK_INT >= DynamicColors.MIN_SDK ? "Dinamico prende i colori dallo sfondo del telefono." : "Dinamico richiede Android 12: su questo telefono è uguale ad Automatico.")); ((LinearLayout.LayoutParams) c.getChildAt(c.getChildCount() - 1).getLayoutParams()).topMargin = px(12);
         heading(p, "Lo sfondo"); LinearLayout s = card(p); label(s, "Fotogrammi al secondo"); ((LinearLayout.LayoutParams) s.getChildAt(0).getLayoutParams()).topMargin = 0;
-        seg(s, new String[]{"30", "60"}, 2, World.fps(this) == 60 ? 1 : 0, i -> { World.setFps(this, i == 1 ? 60 : 30); preview.invalidate(); });
-        note(s, "Con 60 pioggia, neve e nuvole sono più fluide, ma lo sfondo usa più batteria."); ((LinearLayout.LayoutParams) s.getChildAt(s.getChildCount() - 1).getLayoutParams()).topMargin = px(12);
+        seg(s, new String[]{"30", "60", "120"}, 3, World.fps(this) / 60, i -> { World.setFps(this, new int[]{30, 60, 120}[i]); screenRate(); preview.invalidate(); });
+        note(s, "Più sono, più il movimento è fluido e più lo sfondo usa batteria. 120 funziona solo se lo schermo arriva a 120 Hz ed è attivo nelle impostazioni del telefono."); ((LinearLayout.LayoutParams) s.getChildAt(s.getChildCount() - 1).getLayoutParams()).topMargin = px(12);
         toggle(s, "Ignora il risparmio energetico", World.keepFps(this), k -> World.setKeepFps(this, k));
         note(s, "Se è spento, con il risparmio energetico attivo lo sfondo scende a 10 fotogrammi. Se è acceso tiene quelli scelti sopra e usa più batteria.");
         LinearLayout r = rows(p); row(r, "A schermo spento", false).setText("fermo");

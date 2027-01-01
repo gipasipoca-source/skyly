@@ -17,7 +17,7 @@ final class World {
     static void setKind(Context c, int k) { Weather.prefs(c).edit().putInt("scene", k).apply(); }
 
     /** Fotogrammi al secondo: 30 o 60, a scelta. */
-    static int fps(Context c) { return Weather.prefs(c).getInt("fps", 30) == 60 ? 60 : 30; }
+    static int fps(Context c) { int f = Weather.prefs(c).getInt("fps", 30); return f == 60 || f == 120 ? f : 30; }
     static void setFps(Context c, int f) { Weather.prefs(c).edit().putInt("fps", f).apply(); }
     /** Con il risparmio energetico lo sfondo scende a 10, a meno che non si sia scelto di tenere i fotogrammi. */
     static boolean keepFps(Context c) { return Weather.prefs(c).getBoolean("fpsSaver", false); }
