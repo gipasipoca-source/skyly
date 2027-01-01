@@ -19,7 +19,7 @@ final class Land {
     final java.util.ArrayList<float[]> lights = new java.util.ArrayList<>(); // x0,y0,x1,y1,piano,raggio alone,soglia
     Space space; String key = "";           // solo per lo spazio
     float[] fire, falls;                    // fuoco del campo (piano 2); cascata: x, y del bordo, y del laghetto, mezza larghezza in basso
-    float[] portal; float[][] gems; Bitmap[] isles; // draghi: portale (x, base, altezza), gemme (x, y, misura), isole sospese
+    float[] portal, chest; float[][] gems; Bitmap[] isles; // draghi: portale (x, base, altezza), gemme (x, y, misura), isole sospese
     float[] smoke;                          // x, y, scala sul piano 2
     static final float FARO = .335f; // posizione del faro, frazione della larghezza
     static float horizon(int kind) { return kind == MARE ? .60f : kind == CITTA ? .55f : .50f; }

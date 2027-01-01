@@ -221,4 +221,9 @@ public class Checks {
   @Test public void giroDelDrago() {
     Bitmap b = Bitmap.createBitmap(180, 390, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); for (int r = 0; r < 2; r++) { Scene.rare = r; Scene s = new Scene(true); s.kind = Land.DRAGHI; s.resize(180, 390); for (int i = 0; i < 400; i++) s.draw(c, .5f); s.close(); } Scene.rare = .15;
   }
+  /** A ogni atterraggio lo scrigno riceve due gemme, e il conto resta salvato. Col temporale il drago non c'è e non cresce. */
+  @Test public void scrigno() {
+    android.content.Context x = RuntimeEnvironment.getApplication(); Bitmap b = Bitmap.createBitmap(180, 390, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); new World().apply(x, new Scene(true)); int was = Scene.hoard;
+    Scene s = new Scene(true); s.kind = Land.DRAGHI; s.resize(180, 390); for (int i = 0; i < 430; i++) s.draw(c, .2f); assertEquals(was + 2, Scene.hoard); s.close(); new World().apply(x, new Scene(true)); assertEquals(was + 2, Weather.prefs(x).getInt("hoard", 0));
+  }
 }
