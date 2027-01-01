@@ -71,8 +71,7 @@ final class Updates {
 
     // --- novità: una finestra sola dopo l'aggiornamento, mai alla prima installazione
     static final String[] NEWS = {
-        "Cascata rifatta: tre balzi d'acqua, rocce più nitide, vapore ai piedi e un pescatore seduto sulla riva. Con la pioggia apre l'ombrellone, di notte accende la lanterna.",
-        "Deserto: tende, falò e carovana non si sovrappongono più."};
+        "Nuovo sfondo Draghi, un mondo da videogioco: isole sospese, castello, portale magico, gemme che brillano e un draghetto che vola e ogni tanto soffia una fiammella."};
     static boolean newsDue(Context c) { PackageInfo i = self(c); return i.firstInstallTime != i.lastUpdateTime && prefs(c).getLong("news", 0) < code(c); }
     static void newsShown(Context c) { prefs(c).edit().putLong("news", code(c)).apply(); }
 }

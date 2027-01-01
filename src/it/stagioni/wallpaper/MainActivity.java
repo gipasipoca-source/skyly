@@ -20,8 +20,8 @@ import java.util.*;
 /** Interfaccia nello stile di Voltly: titolo che si riduce scorrendo, schede arrotondate, barra flottante in basso. */
 public class MainActivity extends Activity {
     private static final String[] TABS = {"Sfondi", "Prova", "Dettagli"}, TITLES = {"Skyly", "Prova", "Dettagli"};
-    private static final int[] ICONS = {R.drawable.ic_sfondi, R.drawable.ic_prova, R.drawable.ic_dettagli}, THUMBS = {R.drawable.t0, R.drawable.t1, R.drawable.t2, R.drawable.t3, R.drawable.t4, R.drawable.t5, R.drawable.t6, R.drawable.t7, R.drawable.t8, R.drawable.t9};
-    private static final String[] SUB = {"Prati, monti e una casa", "Borgo, faro e spiaggia", "Palazzi, cupola e parco", "Bosco, pontile e riflessi", "La Terra vista dall'orbita", "Vigne, cipressi e casale", "Pagoda, ponte e ciliegio", "Chalet, chiesa e abeti", "Dune, oasi e carovana", "Rocce, laghetto e baita"};
+    private static final int[] ICONS = {R.drawable.ic_sfondi, R.drawable.ic_prova, R.drawable.ic_dettagli}, THUMBS = {R.drawable.t0, R.drawable.t1, R.drawable.t2, R.drawable.t3, R.drawable.t4, R.drawable.t5, R.drawable.t6, R.drawable.t7, R.drawable.t8, R.drawable.t9, R.drawable.t10};
+    private static final String[] SUB = {"Prati, monti e una casa", "Borgo, faro e spiaggia", "Palazzi, cupola e parco", "Bosco, pontile e riflessi", "La Terra vista dall'orbita", "Vigne, cipressi e casale", "Pagoda, ponte e ciliegio", "Chalet, chiesa e abeti", "Dune, oasi e carovana", "Rocce, laghetto e pescatore", "Isole sospese, castello e gemme"};
 
     private final World world = new World();
     private Look look; private float dp; private int tab, insetTop, insetBottom, headMax;
@@ -109,7 +109,7 @@ public class MainActivity extends Activity {
     // --- schede
     private void sfondi(LinearLayout p) {
         slot[0] = stage(p, 360); apply = button("Imposta come sfondo", 1, v -> setWallpaper()); add(p, apply, 0); ((LinearLayout.LayoutParams) apply.getLayoutParams()).bottomMargin = px(14); heading(p, "Scegli lo sfondo");
-        for (int r = 0; r < Land.NAMES.length / 2; r++) { LinearLayout row = new LinearLayout(this); for (int c = 0; c < 2; c++) { final int k = r * 2 + c;
+        for (int r = 0; r < (Land.NAMES.length + 1) / 2; r++) { LinearLayout row = new LinearLayout(this); for (int c = 0; c < 2; c++) { final int k = r * 2 + c; if (k >= Land.NAMES.length) { LinearLayout.LayoutParams e = new LinearLayout.LayoutParams(0, 1, 1); e.leftMargin = px(12); row.addView(new View(this), e); continue; }
                 FrameLayout t = new FrameLayout(this); t.setClipToOutline(true); t.setElevation(px(1)); LinearLayout col = column(); t.addView(col);
                 ImageView im = new ImageView(this); im.setImageResource(THUMBS[k]); im.setScaleType(ImageView.ScaleType.CENTER_CROP); col.addView(im, new LinearLayout.LayoutParams(-1, px(118)));
                 TextView n = text(Land.NAMES[k], 17, look.text), d = text(SUB[k], 13, look.muted); n.setTypeface(Typeface.DEFAULT_BOLD); n.setPadding(px(18), px(12), px(12), 0); d.setPadding(px(18), px(2), px(12), px(16)); d.setMinLines(2); col.addView(n); col.addView(d);
