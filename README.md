@@ -15,6 +15,7 @@ Sfondo animato per Android che segue le stagioni, il sole e il meteo reale del l
 - Alberi, prati e neve cambiano con la stagione
 - Pioggia, neve, nebbia, nuvole e temporali seguono il meteo reale
 - Pioggia, neve e temporali compaiono solo se li conferma la stazione aeroportuale più vicina, quando ce n'è una entro 60 km
+- Il meteo si aggiorna in tempo reale oppure ogni 15 minuti, 30 minuti, 1 ora o 3 ore, a scelta
 - Nella scheda Prova puoi vedere ogni stagione e ogni tempo senza cambiare lo sfondo
 - Avvisa quando esce una nuova versione, la scarica e la installa
 - Animazione a 30, 60 o 120 fotogrammi al secondo, a scelta, anche con il risparmio energetico se lo attivi

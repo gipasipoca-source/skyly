@@ -18,7 +18,7 @@ public class Checks {
       assertTrue("cima tagliata", l.beaconY - Math.min(z[0], z[1] * .6f) * .23f * .16f > l.top[2]); Bitmap b = l.layer[2]; int y = (int) (.538f * z[1] - l.top[2] + z[1] * .012f); for (float q = -half; q <= half; q += 1) assertTrue(z[0] + "x" + z[1] + " a " + q, Color.alpha(b.getPixel((int) (x + q), y)) > 250); } }
   @Test public void intervallo() {
     android.content.Context c = RuntimeEnvironment.getApplication(); long t = System.currentTimeMillis(); Weather.prefs(c).edit().clear().putLong("wxAt", t).commit(); assertEquals(30, Weather.minutes(c));
-    for (int m : Weather.STEPS) { Weather.setMinutes(c, m); assertFalse(Weather.due(c, t + (m - 1) * 60000L)); assertTrue(Weather.due(c, t + m * 60000L)); assertTrue(m * 60000L < Weather.STALE); }
+    for (int m : Weather.STEPS) { if (m == Weather.LIVE) continue; Weather.setMinutes(c, m); assertFalse(Weather.due(c, t + (m - 1) * 60000L)); assertTrue(Weather.due(c, t + m * 60000L)); assertTrue(m * 60000L < Weather.STALE); }
     Weather.setMinutes(c, 7); assertEquals(30, Weather.minutes(c)); }
   @Test public void rete() throws Exception { // dal vero: città dal fuso orario, poi meteo
     org.robolectric.shadows.ShadowLog.stream = System.out; android.content.Context c = RuntimeEnvironment.getApplication(); TimeZone.setDefault(TimeZone.getTimeZone("Europe/Rome")); java.util.concurrent.CountDownLatch l = new java.util.concurrent.CountDownLatch(1);
@@ -238,5 +238,23 @@ public class Checks {
     System.out.println("salti di giorno " + n[0] + ", di notte " + n[1]); assertTrue(n[0] > 30); assertTrue(n[1] * 2 < n[0]);
     Scene s = new Scene(true); Scene.Sheep q = s.sheep[0]; float from = q.x; for (int i = 0; i < 40; i++) q.step(.05f, from - .05f, false); assertTrue("non scappa", q.x > from + .05f); s.close();
     Drake d = new Drake(); for (int i = 0; i < 300; i++) d.sheep(75, .9f, -.3f, i % 3, 0, .5f, 0, false, i * .1, -1, -1, 0); long t0 = System.nanoTime(); for (int i = 0; i < 300; i++) d.sheep(75, .9f, -.3f, i % 3, 0, .5f, 0, false, i * .1, -1, -1, 0); System.out.println("una pecora " + (System.nanoTime() - t0) / 300000 + " us");
+  }
+  /** Tempo reale: un dato nuovo a ogni quarto d'ora, la stazione ogni 5 minuti, e la pioggia che comincia o finisce fra una stima e l'altra. */
+  @Test public void tempoReale() throws Exception {
+    android.content.Context c = RuntimeEnvironment.getApplication(); long q = 1798639200000L, M = 60000L; assertEquals(0, q % (15 * M));
+    assertFalse(Weather.newQuarter(q + M, q + 14 * M)); assertFalse(Weather.newQuarter(q + M, q + 15 * M + 20000)); assertTrue(Weather.newQuarter(q + M, q + 15 * M + 31000)); assertTrue(Weather.newQuarter(q + 14 * M, q + 16 * M)); assertTrue(Weather.newQuarter(q, q - M));
+    String cur = "{\"interval\":900,\"weather_code\":61,\"precipitation\":0.2,\"visibility\":9000,\"cloud_cover\":100}"; JSONObject all = new JSONObject("{\"skyly144\":1,\"hourly\":{},\"current\":" + cur + ",\"est\":" + cur + "}");
+    Weather.prefs(c).edit().clear().putInt("every", Weather.LIVE).putString("wx", all.toString()).putLong("wxAt", q + M).commit(); assertEquals(Weather.LIVE, Weather.minutes(c));
+    assertFalse(Weather.due(c, q + 10 * M)); assertTrue(Weather.due(c, q + 16 * M)); assertFalse(Weather.lookDue(c, q + 5 * M)); assertTrue(Weather.lookDue(c, q + 6 * M)); assertTrue(Weather.fresh(19 * M, Weather.LIVE)); assertFalse(Weather.fresh(20 * M, Weather.LIVE));
+    Weather.prefs(c).edit().putLong("stAt", q + 6 * M).commit(); assertFalse(Weather.lookDue(c, q + 10 * M)); assertFalse(Weather.due(c, q + 10 * M)); assertEquals(q + 6 * M, Weather.checkedAt(c)); Weather.setMinutes(c, 15); assertFalse(Weather.lookDue(c, q + 14 * M));
+    JSONObject dry = new JSONObject().put("km", 20).put("wx", ""), wet = new JSONObject().put("km", 20).put("wx", "-RA"); assertEquals(0f, Sky.fromJson(Weather.again(all, dry).getJSONObject("current")).rain, 0);
+    JSONObject back = new JSONObject(all.toString()); assertTrue(Sky.fromJson(Weather.again(back, wet).getJSONObject("current")).rain > 0); assertEquals(.2, back.getJSONObject("est").getDouble("precipitation"), 1e-9); assertTrue(Sky.fromJson(Weather.again(back, null).getJSONObject("current")).rain > 0); // dopo "asciutto" la pioggia può tornare
+    Weather.prefs(c).edit().clear().commit();
+  }
+  /** Giro vero con la rete: in tempo reale, a stima già presa, si chiede solo la stazione. */
+  @Test public void soloStazione() throws Exception {
+    android.content.Context c = RuntimeEnvironment.getApplication(); long now = System.currentTimeMillis(); String cur = "{\"interval\":900,\"weather_code\":0,\"precipitation\":0,\"cloud_cover\":0}"; Weather.setPlace(c, new Weather.Place("Milano", 45.46, 9.19)); long at = now - 20000;
+    Weather.prefs(c).edit().putInt("every", Weather.LIVE).putString("wx", "{\"skyly144\":1,\"hourly\":{},\"current\":" + cur + ",\"est\":" + cur + "}").putLong("wxAt", at - 6 * 60000).commit(); Assume.assumeFalse("appena cambiato quarto d'ora", Weather.due(c, now));
+    java.util.concurrent.CountDownLatch l = new java.util.concurrent.CountDownLatch(1); Weather.refreshIfNeeded(c, l::countDown); assertTrue(l.await(30, java.util.concurrent.TimeUnit.SECONDS)); String j = Weather.prefs(c).getString("wx", ""); System.out.println("STAZIONE " + j); Assume.assumeTrue("rete", Weather.prefs(c).getLong("stAt", 0) > 0); assertTrue(j.contains("station")); assertEquals(at - 6 * 60000, Weather.updatedAt(c)); assertFalse(Weather.lookDue(c, System.currentTimeMillis())); Weather.prefs(c).edit().clear().commit();
   }
 }

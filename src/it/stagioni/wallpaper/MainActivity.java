@@ -137,9 +137,9 @@ public class MainActivity extends Activity {
 
     private void dettagli(LinearLayout p) {
         heading(p, "Luogo e meteo"); LinearLayout l = rows(p); vPlace = row(l, "Città", true); vTime = row(l, "Ultimo aggiornamento", false);
-        LinearLayout u = card(p); add(u, button("Cambia città", 1, v -> askCity()), 0); add(u, button("Usa la mia posizione", 2, v -> locate()), 12); label(u, "Aggiorna il meteo ogni"); int step = 1; for (int i = 0; i < Weather.STEPS.length; i++) if (Weather.STEPS[i] == Weather.minutes(this)) step = i;
-        seg(u, new String[]{"15 min", "30 min", "1 ora", "3 ore"}, 4, step, i -> { Weather.setMinutes(this, Weather.STEPS[i]); refresh(); });
-        note(u, "Succede quando lo sfondo o l'app sono visibili. Con intervalli più lunghi si usano meno dati e batteria."); ((LinearLayout.LayoutParams) u.getChildAt(u.getChildCount() - 1).getLayoutParams()).topMargin = px(12);
+        LinearLayout u = card(p); add(u, button("Cambia città", 1, v -> askCity()), 0); add(u, button("Usa la mia posizione", 2, v -> locate()), 12); label(u, "Aggiornamento del meteo"); int step = 2; for (int i = 0; i < Weather.STEPS.length; i++) if (Weather.STEPS[i] == Weather.minutes(this)) step = i;
+        seg(u, new String[]{"Tempo reale", "15 min", "30 min", "1 ora", "3 ore"}, 3, step, i -> { Weather.setMinutes(this, Weather.STEPS[i]); refresh(); });
+        note(u, "Tempo reale prende ogni dato appena esce: la stima cambia ogni quarto d'ora, la stazione vicina di solito ogni mezz'ora o ogni ora. Gli altri intervalli usano meno dati e batteria. A schermo spento non si scarica niente."); ((LinearLayout.LayoutParams) u.getChildAt(u.getChildCount() - 1).getLayoutParams()).topMargin = px(12);
         heading(p, "Aspetto"); LinearLayout c = card(p); int cur = Arrays.asList(Look.IDS).indexOf(Look.id(this));
         seg(c, Look.NAMES, 3, cur, i -> { Weather.prefs(this).edit().putString("theme", Look.IDS[i]).commit(); recreate(); });
         note(c, "Automatico segue il tema di Android. Amoled usa il nero puro. " + (Build.VERSION.SDK_INT >= DynamicColors.MIN_SDK ? "Dinamico prende i colori dallo sfondo del telefono." : "Dinamico richiede Android 12: su questo telefono è uguale ad Automatico.")); ((LinearLayout.LayoutParams) c.getChildAt(c.getChildCount() - 1).getLayoutParams()).topMargin = px(12);
@@ -173,7 +173,7 @@ public class MainActivity extends Activity {
         if (isDestroyed()) return;
         World w = tab == 1 ? world : new World(); // le prove valgono solo nella loro scheda
         w.apply(this, preview.scene); preview.invalidate();
-        Weather.Place p = Weather.place(this); long at = Weather.updatedAt(this);
+        Weather.Place p = Weather.place(this); long at = Weather.checkedAt(this);
         vPlace.setText(p == null ? "in cerca…" : p.name); vTime.setText(at == 0 ? "in attesa…" : android.text.format.DateUtils.isToday(at) ? DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(at)) : DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(at)));
         boolean home = active(WallpaperManager.FLAG_SYSTEM), on = home || active(WallpaperManager.FLAG_LOCK); apply.setText(applyText(home, on)); apply.setTextColor(on ? look.ok : look.onAccent); apply.setBackground(ripple(on ? look.okSoft : look.accent, 26));
         Weather.refreshIfNeeded(this, () -> runOnUiThread(this::refresh));
