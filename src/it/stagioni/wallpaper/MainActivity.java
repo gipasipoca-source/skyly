@@ -109,7 +109,7 @@ public class MainActivity extends Activity {
     // --- schede
     private void sfondi(LinearLayout p) {
         slot[0] = stage(p, 360); apply = button("Imposta come sfondo", 1, v -> setWallpaper()); add(p, apply, 0); ((LinearLayout.LayoutParams) apply.getLayoutParams()).bottomMargin = px(14); heading(p, "Scegli lo sfondo");
-        for (int r = 0; r < (Land.NAMES.length + 1) / 2; r++) { LinearLayout row = new LinearLayout(this); for (int c = 0; c < 2; c++) { final int k = r * 2 + c; if (k >= Land.NAMES.length) { LinearLayout.LayoutParams e = new LinearLayout.LayoutParams(0, 1, 1); e.leftMargin = px(12); row.addView(new View(this), e); continue; }
+        for (int r = 0; r < (Land.NAMES.length + 1) / 2; r++) { LinearLayout row = new LinearLayout(this); for (int c = 0; c < 2; c++) { final int k = r * 2 + c; if (k >= Land.NAMES.length) { LinearLayout.LayoutParams e = new LinearLayout.LayoutParams(0, -1, 1); e.leftMargin = px(12); row.addView(new View(this), e); continue; }
                 FrameLayout t = new FrameLayout(this); t.setClipToOutline(true); t.setElevation(px(1)); LinearLayout col = column(); t.addView(col);
                 ImageView im = new ImageView(this); im.setImageResource(THUMBS[k]); im.setScaleType(ImageView.ScaleType.CENTER_CROP); col.addView(im, new LinearLayout.LayoutParams(-1, px(118)));
                 TextView n = text(Land.NAMES[k], 17, look.text), d = text(SUB[k], 13, look.muted); n.setTypeface(Typeface.DEFAULT_BOLD); n.setPadding(px(18), px(12), px(12), 0); d.setPadding(px(18), px(2), px(12), px(16)); d.setMinLines(2); col.addView(n); col.addView(d);
