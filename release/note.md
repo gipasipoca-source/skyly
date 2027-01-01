@@ -1,6 +1,6 @@
 ## Novità
 - Draghi: il drago è tutto nuovo, viola, con scaglie, ali a membrana, luci e ombre. Vola attorno al castello, e ogni tanto atterra e va a raccogliere le gemme nel prato.
-- Draghi: di rado appare una sfera magica, e un folletto esce dal portale per rubarla.
+- Draghi: di rado appare una sfera verde e oro, e un folletto esce dal portale per rubarla.
 - Draghi: castello nuovo, tondo e coi tetti a scaglie, con due striscioni del re folletto. Il portale ha un arco in pietra chiara e blu, con dentro il cielo azzurro di un altro mondo.
 - In Dettagli puoi scegliere anche 120 fotogrammi al secondo.
 
