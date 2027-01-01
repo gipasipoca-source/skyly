@@ -1,0 +1,25 @@
+# Quando arriva su main un nuovo APK in release/, lo controlla e pubblica la Release.
+name: Pubblica la release
+on:
+  push:
+    branches: [main]
+    paths: ['release/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  pubblica:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Scarica il codice # il repository è pubblico: niente azioni esterne da tenere aggiornate
+        run: |
+          git init -q . && git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch -q --depth 1 origin "$GITHUB_SHA" && git checkout -q FETCH_HEAD
+      - name: Controlla e pubblica
+        run: bash .github/pubblica.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

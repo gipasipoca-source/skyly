@@ -6,3 +6,4 @@ libs/
 *.jks
 *.apk
 .DS_Store
+!release/*.apk

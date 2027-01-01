@@ -71,8 +71,7 @@ final class Updates {
 
     // --- novità: una finestra sola dopo l'aggiornamento, mai alla prima installazione
     static final String[] NEWS = {
-        "Orologio e data della schermata di blocco sono chiari anche sui telefoni Samsung che li facevano scuri. Di giorno, a schermo bloccato, il cielo dietro si scurisce quanto basta.",
-        "Se Skyly è solo sulla schermata di blocco, ora l'app lo dice."};
+        "Dopo Imposta sfondo, l'app riconosce che Skyly è attivo anche sui telefoni Xiaomi e Poco che non lo comunicavano."};
     static boolean newsDue(Context c) { PackageInfo i = self(c); return i.firstInstallTime != i.lastUpdateTime && prefs(c).getLong("news", 0) < code(c); }
     static void newsShown(Context c) { prefs(c).edit().putLong("news", code(c)).apply(); }
 }

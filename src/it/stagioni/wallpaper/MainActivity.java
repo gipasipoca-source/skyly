@@ -178,6 +178,7 @@ public class MainActivity extends Activity {
     /** Skyly è lo sfondo della Home o della schermata di blocco. Prima di Android 14 si può sapere solo della Home. */
     private boolean active(int which) {
         WallpaperManager m = (WallpaperManager) getSystemService(WALLPAPER_SERVICE); WallpaperInfo i = null;
+        if (which == WallpaperManager.FLAG_SYSTEM && Build.VERSION.SDK_INT < 34 && StagioniService.active() > 0) return true;
         try { i = which == WallpaperManager.FLAG_SYSTEM ? m.getWallpaperInfo() : Build.VERSION.SDK_INT >= 34 ? m.getWallpaperInfo(which) : null; } catch (RuntimeException e) { /* alcuni telefoni lo negano: resta il pulsante normale */ }
         return i != null && getPackageName().equals(i.getPackageName());
     }
@@ -237,8 +238,14 @@ public class MainActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int q, String[] p, int[] g) { if (q == UpdateUi.ASK) { updates.paint(); return; } if (g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED) locate(); else toast("Va bene: scegli la città a mano."); }
 
+    private static final int SET = 71;
+    /** Tornando dalla schermata di Android lo sfondo può partire un attimo dopo: si ricontrolla più volte. */
+    private void applied() {
+        for (int ms : new int[]{400, 1500, 4000}) preview.postDelayed(() -> { if (isDestroyed()) return; refresh(); }, ms);
+    }
+    @Override protected void onActivityResult(int q, int result, Intent d) { super.onActivityResult(q, result, d); if (q == SET) applied(); }
     private void setWallpaper() {
-        try { startActivity(new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, new ComponentName(this, StagioniService.class))); }
+        try { startActivityForResult(new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, new ComponentName(this, StagioniService.class)), SET); }
         catch (ActivityNotFoundException e) { try { startActivity(new Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER)); } catch (ActivityNotFoundException e2) { toast("Questo telefono non permette gli sfondi animati."); } }
     }
 

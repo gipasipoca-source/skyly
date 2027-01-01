@@ -154,6 +154,21 @@ public class Checks {
       double c0 = .82 / (l[0] + .05), c1 = .82 / (l[1] + .05); /* orologio #c1e8ff */ System.out.printf("VELO codice %d sole %d: contrasto %.1f -> %.1f%n", code, el, c0, c1); if (c1 < 3) bad += code + "/" + el + " "; }
     assertEquals("", bad);
   }
+  /** Prima di Android 14 il pulsante si fida anche dello sfondo in funzione: su Xiaomi il telefono non lo dice. */
+  @Test public void sfondoInFunzione() throws Exception {
+    org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build.VERSION.class, "SDK_INT", 33);
+    try { sfondoInFunzione33(); } finally { org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build.VERSION.class, "SDK_INT", 34); }
+  }
+  private void sfondoInFunzione33() throws Exception {
+    java.lang.reflect.Method n = StagioniService.class.getDeclaredMethod("count", int.class); n.setAccessible(true); assertEquals(0, StagioniService.active());
+    android.os.Bundle b = new android.os.Bundle(); b.putInt("tab", 0); Activity act = Robolectric.buildActivity(MainActivity.class).setup(b).get(); ArrayList<View> f = new ArrayList<>();
+    act.getWindow().getDecorView().findViewsWithText(f, "Imposta come sfondo", View.FIND_VIEWS_WITH_TEXT); assertEquals(1, f.size()); f.get(0).performClick();
+    assertEquals(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER, org.robolectric.Shadows.shadowOf(act).peekNextStartedActivityForResult().intent.getAction());
+    n.invoke(null, 1); assertEquals(1, StagioniService.active());
+    java.lang.reflect.Method m = MainActivity.class.getDeclaredMethod("onActivityResult", int.class, int.class, android.content.Intent.class); m.setAccessible(true); m.invoke(act, 71, -1, null);
+    org.robolectric.shadows.ShadowLooper.idleMainLooper(5, java.util.concurrent.TimeUnit.SECONDS); assertEquals("Sfondo attivo", ((android.widget.TextView) f.get(0)).getText().toString());
+    n.invoke(null, -1); assertEquals(0, StagioniService.active()); act.finish();
+  }
   static String CASES = System.getProperty("ui", "");
   @Test public void schermate() throws Exception {
     android.content.Context c = RuntimeEnvironment.getApplication();

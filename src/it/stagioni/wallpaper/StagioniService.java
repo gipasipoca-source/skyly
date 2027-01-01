@@ -12,7 +12,13 @@ public class StagioniService extends WallpaperService {
     @Override public void onCreate() { super.onCreate(); UpdateNotifier.sync(this); }
     @Override public Engine onCreateEngine() { return new E(); }
 
+    /** Sfondi veri in funzione, anteprime escluse: alcuni telefoni (Xiaomi) non dicono all'app che lo sfondo è il suo. */
+    private static int running;
+    static synchronized int active() { return running; }
+    private static synchronized void count(int d) { running += d; }
+
     private final class E extends Engine {
+        private boolean counted;
         private final Scene scene = new Scene(false); private final World world = new World();
         private HandlerThread thread; private Handler h;
         // usati solo dal thread di disegno
@@ -20,7 +26,7 @@ public class StagioniService extends WallpaperService {
         private final Choreographer.FrameCallback frame = this::frame;
 
         @Override public void onCreate(SurfaceHolder holder) {
-            super.onCreate(holder); setOffsetNotificationsEnabled(true);
+            super.onCreate(holder); if (!isPreview()) { counted = true; count(1); } setOffsetNotificationsEnabled(true);
             thread = new HandlerThread("sfondo", android.os.Process.THREAD_PRIORITY_DISPLAY); thread.start(); h = new Handler(thread.getLooper());
         }
         @Override public void onSurfaceChanged(SurfaceHolder holder, int f, int w, int ht) { h.post(() -> { surface = true; scene.resize(w, ht); kick(); }); }
@@ -30,7 +36,7 @@ public class StagioniService extends WallpaperService {
         }
         @Override public void onVisibilityChanged(boolean v) { h.post(() -> { visible = v; if (v) { last = 0; lastWorld = 0; lastLock = 0; boolean k = locked(); if (k && Build.VERSION.SDK_INT >= 27) new Handler(Looper.getMainLooper()).post(this::notifyColorsChanged); scene.calmSky(k); kick(); } else Choreographer.getInstance().removeFrameCallback(frame); }); }
         @Override public void onOffsetsChanged(float x, float y, float sx, float sy, int px, int py) { scene.offset = sx > 0 && sx < 1 ? x : .5f; }
-        @Override public void onDestroy() { h.post(scene::close); thread.quitSafely(); super.onDestroy(); }
+        @Override public void onDestroy() { if (counted) { counted = false; count(-1); } h.post(scene::close); thread.quitSafely(); super.onDestroy(); }
 
         /** Così la tavolozza di Android 12+ (e il tema Dinamico) segue lo sfondo scelto, e l'orologio della schermata di blocco è chiaro. */
         @Override public WallpaperColors onComputeColors() { World w = new World(); Scene s = new Scene(false); w.apply(StagioniService.this, s); WallpaperColors k = World.wallpaperColors(s.kind, s.day); s.close(); return k; }
