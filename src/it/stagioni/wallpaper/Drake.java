@@ -115,7 +115,7 @@ final class Drake {
         for (int k = -1; k <= 1; k += 2) { float fl = .020f * air; tube(FACE, .010f, v(a - .025f, u + .025f, k * .085f, .030f), v(a - .045f, u + .010f + fl, k * .150f, .034f), v(a - .055f, u - .025f + fl * 2, k * .205f, .016f)); if (sleepy || (t + kind * 1.3) % 3.7 < .13) tube(INK, .004f, v(a + .078f, u + .012f, k * .030f, .010f), v(a + .060f, u + .010f, k * .070f, .010f)); else { ball(a + .066f, u + .022f, k * .052f, .037f, WOOL, 0, .002f); ball(a + .090f, u + .020f, k * .058f, .021f, INK, 0, .002f); } if (kind == 2) tube(HORN, .008f, v(a - .030f, u + .065f, k * .070f, .032f), v(a - .100f, u + .085f, k * .125f, .030f), v(a - .125f, u + .010f, k * .155f, .024f), v(a - .060f, u - .030f, k * .170f, .012f)); }
         shade(light, haze, mist, 1);
     }
-    private float tip, tuck, rc = 1, rs;
+    float jaw; private float tip, tuck, rc = 1, rs; // jaw: bocca aperta, da 0 a 1
     /** Volo: dove sono le punte delle ali (in ritardo sul braccio), quanto si raccolgono mentre risalgono, quanto il corpo si inclina in virata. */
     void flight(float tipFlap, float upstroke, float roll) { tip = tipFlap; tuck = upstroke; rc = (float) Math.cos(roll); rs = (float) Math.sin(roll); }
     private float dip, pitch, walk, phase, run, rise, rock, tilt, open;
@@ -127,7 +127,8 @@ final class Drake {
     private float hx, hu;
     private void head(float a, float u) {
         tube(SKIN, .022f, v(a - .030f, u + .005f, 0, .088f), v(a + .050f, u + .005f, 0, .086f), v(a + .120f, u - .028f, 0, .062f), v(a + .200f, u - .050f, 0, .050f), v(a + .262f, u - .058f, 0, .043f)); // cranio e muso
-        tube(BELLY, .012f, v(a + .010f, u - .070f, 0, .050f), v(a + .110f, u - .090f, 0, .042f), v(a + .190f, u - .100f, 0, .034f), v(a + .240f, u - .100f, 0, .026f)); // mandibola
+        float j = jaw * .135f; tube(BELLY, .012f, v(a + .010f, u - .070f, 0, .050f), v(a + .105f, u - .090f - j * .45f, 0, .042f), v(a + .178f, u - .100f - j * .9f, 0, .034f), v(a + .222f, u - .100f - j * 1.2f, 0, .026f)); // mandibola
+        if (jaw > .1f) { tube(CAPE, .006f, v(a + .060f, u - .062f - j * .1f, 0, .040f), v(a + .140f, u - .080f - j * .40f, 0, .030f), v(a + .195f, u - .084f - j * .80f, 0, .016f)); for (int k = -1; k <= 1; k += 2) { tube(WOOL, .002f, v(a + .245f, u - .078f, k * .026f, .010f), v(a + .250f, u - .118f, k * .024f, .002f)); tube(WOOL, .002f, v(a + .205f, u - .085f - j * 1.05f, k * .022f, .009f), v(a + .208f, u - .050f - j * 1.05f, k * .020f, .002f)); } } // gola e zanne
         for (int k = -1; k <= 1; k += 2) { ball(a + .005f, u - .045f, k * .050f, .052f, SKIN, 0, .02f); ball(a + .255f, u - .036f, k * .022f, .024f, SKIN, 0, .012f);
             ball(a + .083f, u + .030f, k * .050f, .040f, blink ? SKIN : EYE, k, .002f); tube(SKIN, .006f, v(a + .020f, u + .066f, k * .068f, .020f), v(a + .075f, u + .070f, k * .068f, .021f), v(a + .135f, u + .042f, k * .046f, .015f)); tube(SKIN, .006f, v(a + .040f, u - .004f, k * .074f, .014f), v(a + .090f, u - .008f, k * .066f, .013f), v(a + .130f, u + .004f, k * .046f, .010f)); // arcata e palpebra
             tube(HORN, .008f, v(a - .030f, u + .060f, k * .050f, .036f), v(a - .100f, u + .125f, k * .075f, .030f), v(a - .195f, u + .165f, k * .105f, .020f), v(a - .290f, u + .225f, k * .120f, .005f));

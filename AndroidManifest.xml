@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="it.stagioni.wallpaper" android:versionCode="29" android:versionName="1.9.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="it.stagioni.wallpaper" android:versionCode="30" android:versionName="1.9.1">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>
   <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
   <uses-feature android:name="android.hardware.location" android:required="false"/>
