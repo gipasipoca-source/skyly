@@ -231,4 +231,12 @@ public class Checks {
     Bitmap b = Bitmap.createBitmap(180, 390, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b);
     for (int r = 0; r < 2; r++) { Scene.rare = r; Scene s = new Scene(true); s.kind = Land.DRAGHI; s.resize(180, 390); float x = 0, y = 0, worst = 0; int at = 0; for (int i = 0; i < 1000; i++) { s.draw(c, .1f); float d = (float) Math.hypot(s.dgX - x, s.dgY - y); if (i > 2 && d > worst) { worst = d; at = i; } x = s.dgX; y = s.dgY; } s.close(); System.out.println("passo massimo " + worst / 180 + " a " + at * .1f); assertTrue("salto di " + worst + " a " + at * .1f, worst < 180 * .065f); } Scene.rare = .15;
   }
+  /** Le pecore saltellano senza uscire dal prato, scappano dal drago e di notte stanno quasi ferme. */
+  @Test public void pecore() {
+    Bitmap b = Bitmap.createBitmap(180, 390, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); int[] n = new int[2];
+    for (int night = 0; night < 2; night++) { Scene s = new Scene(true); s.kind = Land.DRAGHI; s.resize(180, 390); s.astro.sunElev = night == 0 ? 40 : -30; float[] x = new float[3]; for (int i = 0; i < 480; i++) { s.draw(c, .1f); for (int k = 0; k < 3; k++) { Scene.Sheep q = s.sheep[k]; assertTrue("fuori dal prato " + q.x, q.x >= -.17f && q.x <= .25f); assertTrue("salto " + q.z, q.z >= 0 && q.z < .04f); if (i > 0) assertTrue("scatto", Math.abs(q.x - x[k]) < .02f); x[k] = q.x; } } for (Scene.Sheep q : s.sheep) n[night] += q.jumps; s.close(); }
+    System.out.println("salti di giorno " + n[0] + ", di notte " + n[1]); assertTrue(n[0] > 30); assertTrue(n[1] * 2 < n[0]);
+    Scene s = new Scene(true); Scene.Sheep q = s.sheep[0]; float from = q.x; for (int i = 0; i < 40; i++) q.step(.05f, from - .05f, false); assertTrue("non scappa", q.x > from + .05f); s.close();
+    Drake d = new Drake(); for (int i = 0; i < 300; i++) d.sheep(75, .9f, -.3f, i % 3, 0, .5f, 0, false, i * .1, -1, -1, 0); long t0 = System.nanoTime(); for (int i = 0; i < 300; i++) d.sheep(75, .9f, -.3f, i % 3, 0, .5f, 0, false, i * .1, -1, -1, 0); System.out.println("una pecora " + (System.nanoTime() - t0) / 300000 + " us");
+  }
 }

@@ -17,6 +17,7 @@ public class Shots {
       Sky k = Sky.fromCode((Integer) o[5]); k.ground = (Float) o[6]; k.temp = (Float) o[7]; s.sky = k; if (Boolean.getBoolean("lock")) s.calmSky(true); v.sky = k; s.space = v;
       Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b);
       s.t = Double.parseDouble(System.getProperty("t", o[8].toString())); s.windRun = s.t * .4; s.draw(c, .05f); long tm = System.nanoTime(); s.draw(c, .08f);
+      int seq = Integer.getInteger("seq", 0), every = Integer.getInteger("every", 2); for (int i = 1; i <= seq * every; i++) { s.draw(c, .05f); if (i % every == 0) try (OutputStream f = new FileOutputStream("shots/" + System.getProperty("tag", "") + "s" + String.format("%02d", i / every) + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 90, f); } } // fotogrammi di fila
       System.out.println(o[0] + " avvio " + (tm - t0) / 1000000 + "ms, fotogramma sw " + (System.nanoTime() - tm) / 1000000 + "ms");
       try (OutputStream f = new FileOutputStream("shots/" + System.getProperty("tag", "") + K + o[0] + ".png")) { b.compress(Bitmap.CompressFormat.PNG, 90, f); } }
   }
