@@ -20,8 +20,8 @@ import java.util.*;
 /** Interfaccia nello stile di Voltly: titolo che si riduce scorrendo, schede arrotondate, barra flottante in basso. */
 public class MainActivity extends Activity {
     private static final String[] TABS = {"Sfondi", "Prova", "Dettagli"}, TITLES = {"Skyly", "Prova", "Dettagli"};
-    private static final int[] ICONS = {R.drawable.ic_sfondi, R.drawable.ic_prova, R.drawable.ic_dettagli}, THUMBS = {R.drawable.t0, R.drawable.t1, R.drawable.t2, R.drawable.t3, R.drawable.t4, R.drawable.t5, R.drawable.t6, R.drawable.t7};
-    private static final String[] SUB = {"Prati, monti e una casa", "Borgo, faro e spiaggia", "Palazzi, cupola e parco", "Bosco, pontile e riflessi", "La Terra vista dall'orbita", "Vigne, cipressi e casale", "Pagoda, ponte e ciliegio", "Chalet, chiesa e abeti"};
+    private static final int[] ICONS = {R.drawable.ic_sfondi, R.drawable.ic_prova, R.drawable.ic_dettagli}, THUMBS = {R.drawable.t0, R.drawable.t1, R.drawable.t2, R.drawable.t3, R.drawable.t4, R.drawable.t5, R.drawable.t6, R.drawable.t7, R.drawable.t8, R.drawable.t9};
+    private static final String[] SUB = {"Prati, monti e una casa", "Borgo, faro e spiaggia", "Palazzi, cupola e parco", "Bosco, pontile e riflessi", "La Terra vista dall'orbita", "Vigne, cipressi e casale", "Pagoda, ponte e ciliegio", "Chalet, chiesa e abeti", "Dune, oasi e carovana", "Rocce, laghetto e baita"};
 
     private final World world = new World();
     private Look look; private float dp; private int tab, insetTop, insetBottom, headMax;

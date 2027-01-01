@@ -333,6 +333,8 @@ final class Scene {
             if (i == 2 && sm > 0 && l.smoke != null) for (int k = 0; k < 9; k++) { float f2 = (float) ((t * .10 + k / 9.0) % 1), ss = l.smoke[2]; p.setColor(alpha(Land.lerpColor(li, 0xffffff, .35f), .30f * sm * alpha * (1 - f2) * Math.min(1, f2 * 6)));
                 c.drawCircle(l.smoke[0] + x + f2 * ss * (.35f + wind * 1.6f) + (float) Math.sin(t * .7 + f2 * 5) * ss * .08f * f2, l.smoke[1] - ss * f2 * 1.5f, ss * (.05f + .20f * f2), p); }
             if (i == 2 && l.beaconY > 0 && night > .05f) beacon(c, l.beaconX + x, l.beaconY, night * alpha);
+            if (i == 2 && l.falls != null) cascade(c, l, alpha, li, hor, x);
+            if (i == 2 && l.fire != null) { if (elev > -7 && !s.storm) caravan(c, l, alpha, li, hor, x); if (dim > .05f && rain < .3f) campfire(c, l.fire[0] + x, l.fire[1], dim * alpha * (1 - rain * 3.3f)); }
             if (i == 1 && l.kind == Land.MARE && !s.storm && wind < .9f && fog < .5f) boat(c, alpha, li, l.waterY + h * .052f, dayl);
             if (i == l.waterAfter) water(c, l, alpha, li, hor, mid, x0, px, par, hz, wet, a, clear, dayl);
             if (fog > .02f && i < 3 && puffs != null) mist(c, i, hor, alpha);
@@ -350,6 +352,43 @@ final class Scene {
             for (int i = 0; i < l.xmas.length; i++) { float[] q = l.xmas[i]; float tw = .55f + .45f * (float) Math.sin(t * (1.1 + q[2]) + q[2] * 40), lx = x + (q[0] - s1 * q[1]) * l.treeS, ly = l.treeY + q[1] * l.treeS; int cl = cs[i % 5]; glow(c, lx, ly, l.treeS * .050f, cl, .75f * tw * on * (.25f + .75f * dim)); p.setColor(alpha(Land.lerpColor(cl, 0xffffff, .45f), on * (.6f + .4f * tw))); c.drawCircle(lx, ly, l.treeS * .0075f, p); }
             float ly = l.treeY - l.treeS * 1.045f, lx = x + s1 * l.treeS * 1.045f, q = l.treeS * .034f; glow(c, lx, ly, q * 4.5f, 0xffd070, .7f * dim * alpha); Path st = new Path(); for (int k = 0; k < 10; k++) { double an = Math.PI * k / 5 - Math.PI / 2; float rr = k % 2 == 0 ? q : q * .45f, sx = lx + (float) Math.cos(an) * rr, sy = ly + (float) Math.sin(an) * rr; if (k == 0) st.moveTo(sx, sy); else st.lineTo(sx, sy); } st.close(); p.setColor(alpha(0xffd86a, alpha)); c.drawPath(st, p); }
     }
+    /** L'acqua che cade: scie che accelerano verso il basso; più piena con la pioggia, quasi ferma col gelo. */
+    private void cascade(Canvas c, Land l, float al, int li, int hor, float x0) {
+        float[] q = l.falls; float ice = Land.smooth(-2, -9, sky.temp), full = (1 + .22f * rain) * (1 - .35f * ice); int hi = Land.lerpColor(Land.lerpColor(li, 0xffffff, .22f), hor, .08f + fog * .3f), lo = Land.lerpColor(tint(0xff86a8ba, li), hor, .10f + fog * .3f);
+        for (int k = 0; k < 2; k++) { float top = k == 0 ? q[1] : q[2], bot = k == 0 ? q[2] : q[3], hw = (k == 0 ? q[4] : q[5]) * full, hh = bot - top; int n = k == 0 ? 64 : 110; c.save(); c.clipRect(x0 + q[0] - hw * 2, top, x0 + q[0] + hw * 2, bot + U * .006f);
+            for (int i = 0; i < n; i++) { float[] r = rnd[(i * 3 + k * 57) % 260]; float f = (float) ((t * (.55 + .35 * r[2]) * (1 - .75 * ice) + r[1]) % 1), g = f * (.45f + .55f * f), u = (r[0] * 2 - 1), wob = (float) Math.sin(t * 1.7 + r[3] * 6.28 + f * 3) * .05f, x = x0 + q[0] + (u + wob) * hw * (.80f + .36f * g), len = hh * (.34f + .40f * f) * (.7f + .6f * r[4]), y = top + (hh + len) * g, wd = U * (.0016f + .0030f * r[5]);
+                p.setColor(alpha(i % 3 == 0 ? lo : hi, al * (i % 3 == 0 ? .42f : .62f) * (1 - .3f * Math.abs(u)))); rf.set(x - wd, y - len, x + wd, y); c.drawBitmap(DROP, null, rf, p); } c.restore(); }
+        for (int i = 0; i < 26; i++) { float[] r = rnd[i + 200]; float f = (float) ((t * (.32 + .2 * r[1]) + r[2]) % 1), s = U * (.018f + .042f * f) * full; boolean up = i % 3 == 0; float x = x0 + q[0] + (r[0] * 2 - 1) * (up ? q[4] : q[5]) * 1.3f + (r[3] - .5f) * U * .05f * f, y = (up ? q[2] : q[3]) - U * (.006f + .040f * f * (.4f + r[4])); glow(c, x, y, s * 1.5f, hi & 0xffffff, al * .55f * (1 - f) * Math.min(1, f * 5) * (1 - .7f * ice)); }
+    }
+    /** Schiuma e cerchi dove la cascata entra nel laghetto, vapore e, col sole, l'arcobaleno. */
+    private void foam(Canvas c, Land l, float al, int li, int hor, float x0, float clear) {
+        float[] q = l.falls; float cx = x0 + q[0], y0 = q[3], ice = Land.smooth(-2, -9, sky.temp); int hi = Land.lerpColor(Land.lerpColor(li, 0xffffff, .22f), hor, .10f); p.setStyle(Paint.Style.STROKE);
+        for (int k = 0; k < 6; k++) { float f = (float) ((t * .16 + k / 6.0) % 1), a = q[5] * (1.0f + 2.4f * f), b = U * (.008f + .085f * f); p.setStrokeWidth(U * (.0045f - .0025f * f)); p.setColor(alpha(hi, al * .50f * (1 - f) * Math.min(1, f * 6) * (1 - .8f * ice))); rf.set(cx - a, y0 - b, cx + a, y0 + b); c.drawArc(rf, 8 + 20 * rnd[k][0], 144 - 30 * rnd[k][1], false, p); } p.setStyle(Paint.Style.FILL);
+        for (int i = 0; i < 46; i++) { float[] r = rnd[i + 120]; float f = (float) ((t * (.10 + .08 * r[1]) + r[2]) % 1), sx = (r[0] * 2 - 1) * q[5] * (1.15f + 1.1f * f), y = y0 + U * (.003f + .095f * f * f + .012f * r[4]), z = U * (.006f + .014f * r[3]) * (1 - .4f * f); p.setColor(alpha(hi, al * .75f * (1 - f) * (1 - .8f * ice))); rf.set(cx + sx - z * 1.7f, y - z * .28f, cx + sx + z * 1.7f, y + z * .28f); c.drawOval(rf, p); }
+        float sun = Land.smooth(6, 14, elev) * clear * (1 - Math.min(1, (rain + snow) * 2)) * (1 - ice) * al; if (sun < .05f) return;
+        int[] col = {0xff5a50, 0xffa040, 0xffe860, 0x70d870, 0x58a8ff, 0xa070e8}; p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(U * .0075f); float R = U * .215f, ax = cx + U * .07f, ay = y0 + U * .012f;
+        for (int k = 0; k < 6; k++) { float z = R - k * U * .0068f; p.setShader(new LinearGradient(0, ay - R, 0, ay, alpha(col[k], .16f * sun), alpha(col[k], .42f * sun), Shader.TileMode.CLAMP)); rf.set(ax - z, ay - z, ax + z, ay + z); c.drawArc(rf, 192, 156, false, p); } p.setShader(null); p.setStyle(Paint.Style.FILL);
+    }
+    private void campfire(Canvas c, float x, float y, float a) {
+        float fl = .86f + .09f * (float) Math.sin(t * 9.1) + .07f * (float) Math.sin(t * 14.7 + 1); glow(c, x, y - U * .012f, U * .34f * fl, 0xff8a30, .42f * a); glow(c, x, y - U * .014f, U * .085f * fl, 0xffc060, .75f * a);
+        for (int k = 0; k < 5; k++) { float s = U * (.017f + .007f * (float) Math.sin(t * (7 + k) + k * 2)) * (k < 2 ? 1.25f : .8f), dx = (k - 2) * U * .0062f, sw = (float) Math.sin(t * (4 + k) + k) * U * .004f + wind * U * .006f; Path q = new Path(); q.moveTo(x + dx - s * .30f, y); q.quadTo(x + dx - s * .30f, y - s * .7f, x + dx + sw, y - s * 1.7f); q.quadTo(x + dx + s * .32f, y - s * .7f, x + dx + s * .30f, y); q.close(); p.setColor(alpha(k % 2 == 0 ? 0xffb03a : 0xffe79a, .9f * a)); c.drawPath(q, p); }
+        for (int i = 0; i < 8; i++) { float[] r = rnd[i + 40]; float f = (float) ((t * (.35 + .3 * r[0]) + r[1]) % 1); p.setColor(alpha(0xffb050, a * (1 - f) * .9f)); c.drawCircle(x + (float) Math.sin(t * 2 + r[2] * 6) * U * .012f + (r[3] - .5f) * U * .02f + wind * U * .05f * f, y - U * (.03f + .10f * f), U * .0016f, p); }
+    }
+    /** Carovana di cammelli che passa piano davanti all'oasi. */
+    private void caravan(Canvas c, Land l, float al, int li, int hor, float x0) {
+        float s = U * .105f, a = al * Land.smooth(-7, -3, elev); double f = (t / 260 + .46) % 1; float lead = (float) (-.12 + 1.5 * f) * l.lw; p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
+        for (int i = 0; i < 4; i++) { float fx = lead - i * s * 1.75f; if (fx < -s * 2 || fx > l.lw + s * 2) continue; float y = trail(fx / l.lw), x = fx + x0; camel(c, a, li, hor, x, y, s * (i == 3 ? .78f : 1), i); if (i < 3) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(s * .018f); p.setColor(fc(0xff5a4634, li, hor, a * .8f)); Path q = new Path(); q.moveTo(x - s * .42f, y - s * .72f); q.quadTo(x - s * .72f, y - s * .55f, x - s * 1.02f, y - s * .88f); c.drawPath(q, p); p.setStyle(Paint.Style.FILL); } }
+        float mx = lead + s * 1.35f, my = trail(mx / l.lw), st = (float) Math.sin(t * 2.6) * s * .10f; mx += x0; p.setStyle(Paint.Style.STROKE); p.setColor(fc(0xff4a3a34, li, hor, a)); p.setStrokeWidth(s * .05f); c.drawLine(mx, my - s * .3f, mx + st, my, p); c.drawLine(mx, my - s * .3f, mx - st, my, p); p.setStyle(Paint.Style.FILL); // guida a piedi
+        Path q = new Path(); q.moveTo(mx - s * .05f, my - s * .66f); q.lineTo(mx + s * .05f, my - s * .66f); q.lineTo(mx + s * .12f, my - s * .16f); q.lineTo(mx - s * .12f, my - s * .16f); q.close(); p.setColor(fc(0xff3f6590, li, hor, a)); c.drawPath(q, p); p.setColor(fc(0xffa8714e, li, hor, a)); c.drawCircle(mx + s * .015f, my - s * .73f, s * .062f, p); p.setColor(fc(0xfff2ead8, li, hor, a)); rf.set(mx - s * .080f, my - s * .84f, mx + s * .075f, my - s * .72f); c.drawOval(rf, p);
+    }
+    private float trail(float x) { return h * (.806f + .006f * (float) Math.sin(x * 7 + 1)); }
+    private void camel(Canvas c, float a, int li, int hor, float x, float y, float s, int i) {
+        int col = i % 2 == 0 ? 0xffa8744a : 0xff946240; double ph = t * 2.1 + i * 1.3; float bob = (float) Math.sin(ph * 2) * s * .010f; p.setStyle(Paint.Style.STROKE);
+        for (int k = 0; k < 4; k++) { float hx = x + s * (k < 2 ? -.27f : .24f) + (k % 2) * s * .05f, sw = (float) Math.sin(ph + (k % 2) * Math.PI + (k < 2 ? .5 : 0)) * s * .11f; p.setColor(fc(Land.mul(col, k % 2 == 0 ? .70f : .92f), li, hor, a)); p.setStrokeWidth(s * .065f); Path q = new Path(); q.moveTo(hx, y - s * .52f); q.lineTo(hx + sw * .5f + s * .01f, y - s * .27f); q.lineTo(hx + sw, y - Math.max(0, (float) Math.cos(ph + (k % 2) * Math.PI)) * s * .03f); c.drawPath(q, p); }
+        p.setColor(fc(col, li, hor, a)); p.setStrokeWidth(s * .10f); Path n = new Path(); n.moveTo(x + s * .32f, y - s * .60f + bob); n.cubicTo(x + s * .52f, y - s * .48f + bob, x + s * .56f, y - s * .70f + bob, x + s * .60f, y - s * .96f + bob); c.drawPath(n, p); p.setStrokeWidth(s * .025f); c.drawLine(x - s * .40f, y - s * .62f, x - s * .45f, y - s * .36f, p); p.setStyle(Paint.Style.FILL);
+        Path b = new Path(); b.moveTo(x - s * .42f, y - s * .58f + bob); b.quadTo(x - s * .36f, y - s * .74f + bob, x - s * .16f, y - s * .76f + bob); b.quadTo(x - s * .02f, y - s * 1.02f + bob, x + s * .10f, y - s * .76f + bob); b.quadTo(x + s * .32f, y - s * .76f + bob, x + s * .38f, y - s * .56f + bob); b.quadTo(x + s * .24f, y - s * .42f + bob, x, y - s * .43f + bob); b.quadTo(x - s * .34f, y - s * .42f + bob, x - s * .42f, y - s * .58f + bob); b.close(); c.drawPath(b, p);
+        rf.set(x + s * .54f, y - s * 1.06f + bob, x + s * .80f, y - s * .93f + bob); c.drawOval(rf, p); p.setColor(fc(i % 2 == 0 ? 0xffb3342e : 0xff2f6f86, li, hor, a)); rf.set(x - s * .20f, y - s * .86f + bob, x + s * .14f, y - s * .50f + bob); c.drawRoundRect(rf, s * .07f, s * .07f, p); p.setColor(fc(0xffe2b64a, li, hor, a)); c.drawRect(x - s * .20f, y - s * .60f + bob, x + s * .14f, y - s * .565f + bob, p);
+    }
     private void beacon(Canvas c, float x, float y, float a) { // fascio del faro che gira lento
         glow(c, x, y, U * .10f, 0xfff0b8, .8f * a); p.setColor(alpha(0xfffbe0, a)); c.drawCircle(x, y, U * .007f, p);
         double an = t * .55; for (int k = 0; k < 2; k++) { float e = (float) Math.cos(an + k * Math.PI), len = U * 1.3f * e, sp = U * (.02f + .10f * Math.abs(e)); if (Math.abs(e) < .06f) continue;
@@ -357,7 +396,7 @@ final class Scene {
     }
 
     private void water(Canvas c, Land l, float al, int li, int hor, int mid, float x0, float px, float[] par, float[] hz, float wet, Astro a, float clear, float dayl) {
-        boolean lake = l.kind == Land.LAGO || l.kind == Land.GIAPPONE; float y0 = l.waterY, y1 = h * .93f, hh = y1 - y0;
+        boolean lake = l.kind == Land.LAGO || l.kind == Land.GIAPPONE || l.kind == Land.CASCATA; float y0 = l.waterY, y1 = h * .93f, hh = y1 - y0;
         int far = Land.lerpColor(hor, tint(0xff4f8fae, li), lake ? .30f : .42f), near = Land.lerpColor(mid, tint(lake ? 0xff1f5a66 : 0xff1c6f8c, li), .62f);
         p.setAlpha(255); p.setShader(new LinearGradient(0, y0, 0, y1, alpha(far, al), alpha(near, al), Shader.TileMode.CLAMP)); c.drawRect(0, y0, w, y1, p); p.setShader(null);
         if (lake) { // riflesso dei piani, a strisce che ondeggiano
@@ -378,7 +417,7 @@ final class Scene {
         float rough = .35f + wind; int hi = Land.lerpColor(hor, 0xffffff, .35f * dayl + .08f), n = lake ? 34 : 64;
         for (int i = 0; i < n; i++) { float[] r = rnd[i]; float d = (i + .5f) / n, y = y0 + hh * d * d + (float) Math.sin(t * .9 + r[3] * 6) * U * .004f * d, ln = U * (.02f + .12f * d) * (.5f + r[1]), sp = w + ln * 2, x = (float) ((r[0] + (lake ? .15 : 1) * windRun * (.006 + .02 * d)) % 1) * sp - ln;
             p.setColor(alpha(i % 3 == 0 ? Land.mul(near, .8f) : hi, al * Math.min(.5f, rough * (lake ? .22f : .34f)) * (.55f + .45f * (float) Math.sin(t * (.7 + r[2]) + i)))); rf.set(x - ln, y, x + ln, y + U * (.0014f + .0052f * d) * (lake ? .7f : 1.1f)); c.drawOval(rf, p); }
-        if (lake) { if (!sky.storm && l.kind == Land.LAGO) fisherman(c, al, li, hor, x0 + px * par[2] + l.lw * .735f + (float) Math.sin(t * .05) * U * .03f, h * .797f, dayl); return; }
+        if (lake) { if (!sky.storm && l.kind == Land.LAGO) fisherman(c, al, li, hor, x0 + px * par[2] + l.lw * .735f + (float) Math.sin(t * .05) * U * .03f, h * .797f, dayl); if (l.falls != null) foam(c, l, al, li, hor, x0 + px * par[2], clear); return; }
         // schiuma sul bagnasciuga: segue la spiaggia, che copre la parte bassa
         p.setStyle(Paint.Style.STROKE); p.setStrokeJoin(Paint.Join.ROUND);
         for (int k = 0; k < 3; k++) { double ph = (t * .11 + k / 3.0) % 1; float off = (float) (Math.pow(1 - ph, 1.3) * .040 - .004), a2 = (float) (Math.sin(ph * Math.PI)) * al * (.75f - .15f * Math.max(0, 1 - dayl)); Path q = new Path();
@@ -457,7 +496,7 @@ final class Scene {
                 c.save(); c.translate(x, y); c.rotate((float) (t * 50 * (r[3] - .5)) + i * 40); c.scale(1, .25f + .75f * Math.abs(flip)); Path q = new Path(); q.moveTo(-s, 0); q.quadTo(0, -s * .85f, s, 0); q.quadTo(0, s * .85f, -s, 0); c.drawPath(q, p); c.restore();
             }
         }
-        if (land.kind == Land.MARE || land.kind == Land.CITTA) return;
+        if (land.kind == Land.MARE || land.kind == Land.CITTA || land.kind == Land.DESERTO) return;
         float summer = Land.smooth(140, 160, d) * (1 - Land.smooth(215, 240, d)) * (1 - Math.min(1, (rain + snow + fog) * 3));
         if (summer <= .02f) return;
         float nt = 1 - Land.smooth(-9, -3, elev);

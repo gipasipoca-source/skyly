@@ -71,7 +71,8 @@ final class Updates {
 
     // --- novità: una finestra sola dopo l'aggiornamento, mai alla prima installazione
     static final String[] NEWS = {
-        "Dopo Imposta sfondo, l'app riconosce che Skyly è attivo anche sui telefoni Xiaomi e Poco che non lo comunicavano."};
+        "Nuovo sfondo Deserto: dune, oasi con palme e tende, fuoco acceso la notte e una carovana di cammelli. In primavera il deserto fiorisce.",
+        "Nuovo sfondo Cascata: l'acqua si muove davvero, è più piena quando piove e rallenta col gelo. Con il sole si vede l'arcobaleno."};
     static boolean newsDue(Context c) { PackageInfo i = self(c); return i.firstInstallTime != i.lastUpdateTime && prefs(c).getLong("news", 0) < code(c); }
     static void newsShown(Context c) { prefs(c).edit().putLong("news", code(c)).apply(); }
 }

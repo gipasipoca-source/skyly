@@ -35,6 +35,8 @@ final class World {
             case Land.COLLINE: return new int[]{new int[]{0xff7fae45, 0xff5f9134, 0xffc8692c, 0xff8a6a4c}[s], 0xffb4603f, 0xff3c5a35};
             case Land.GIAPPONE: return new int[]{new int[]{0xffe58fb1, 0xff4d8a38, 0xffc6402c, 0xff66789a}[s], 0xffc8402f, 0xff66789a};
             case Land.VILLAGGIO: return new int[]{s == 3 ? 0xff5f82b5 : 0xff4f8a45, 0xff8a5a38, 0xff28503a};
+            case Land.DESERTO: return new int[]{0xffd9924c, 0xffa8523a, 0xff4f7a38};
+            case Land.CASCATA: return new int[]{new int[]{0xff6fae44, 0xff3f7f6a, 0xffd8812c, 0xff6a8bb0}[s], 0xff2f7f8a, 0xff8a5d3c};
             default: return new int[]{new int[]{0xffe79ab6, 0xff4d8a38, 0xffd8812c, 0xff6a8bb0}[s], 0xffb0563c, 0xff6d8088};
         }
     }
