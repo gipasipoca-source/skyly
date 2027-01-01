@@ -71,6 +71,7 @@ final class Updates {
 
     // --- novità: una finestra sola dopo l'aggiornamento, mai alla prima installazione
     static final String[] NEWS = {
+        "Draghi: il draghetto ora è viola e a tutto tondo, con lo sguardo furbo, e gira attorno al castello passandoci anche dietro. Ogni tanto atterra e si riposa. Sul castello ci sono due striscioni col volto del re folletto, il cattivo di questo mondo. Il portale ha un arco in pietra chiara e blu, e dentro si vede il cielo azzurro di un altro mondo.",
         "Il pescatore di Lago e Cascata va e viene: a volte c'è, a volte no."};
     static boolean newsDue(Context c) { PackageInfo i = self(c); return i.firstInstallTime != i.lastUpdateTime && prefs(c).getLong("news", 0) < code(c); }
     static void newsShown(Context c) { prefs(c).edit().putLong("news", code(c)).apply(); }

@@ -5,10 +5,11 @@ import java.util.Random;
 
 /** Regno dei draghi: isole sospese, castello dai tetti a cono, portale magico e gemme nel prato. Disegni originali. */
 final class Dragons {
+    private static final float CX = .555f; // centro del castello
     static float ridge(int i, float x) {
         if (i == 0) { float y = .630f; float[][] m = {{.04f, .13f, .500f}, {.21f, .10f, .545f}, {.37f, .15f, .478f}, {.60f, .11f, .540f}, {.78f, .15f, .490f}, {.97f, .12f, .525f}}; for (float[] q : m) { float d = Math.abs(x - q[0] - .012f * (float) Math.sin(x * 60)) / q[1]; if (d < 1.6f) y = Math.min(y, .630f - (.630f - q[2]) * (float) (Math.exp(-d * d * 2.6) * .72 + Math.max(0, 1 - d * 2.1) * .28)); } return y; } // guglie morbide
         if (i == 1) return .628f - .026f * (float) Math.sin(x * 7.2f + .6f) - .012f * (float) Math.sin(x * 15 + 2);
-        if (i == 2) return .700f - .024f * (float) Math.exp(-Math.pow((x - .60f) / .17f, 2)) - .008f * (float) Math.sin(x * 8 + 1);
+        if (i == 2) return .700f - .024f * (float) Math.exp(-Math.pow((x - CX) / .17f, 2)) - .008f * (float) Math.sin(x * 8 + 1);
         return .836f - .018f * (float) Math.sin(x * 3.4f + .7f) + .004f * (float) Math.sin(x * 11);
     }
     private static float white(Land l) { return l.snow > 0 ? .5f + .5f * l.snow : 0; }
@@ -22,11 +23,11 @@ final class Dragons {
         for (float fx : new float[]{.13f, .935f}) tower(l, c, p, fx * w, l.ridge(1, fx) * h + U * .01f, U * .032f, U * .15f, 1, 0xff3f8f9a, .4f);
 
         c = l.begin(2, .36f, .90f); g = green(l, 0xff58b046); p.setShader(new LinearGradient(0, .67f * h, 0, .86f * h, Land.mul(g, 1.08f), Land.mul(g, .72f), Shader.TileMode.CLAMP)); c.drawPath(l.hill(2, .90f * h), p); p.setShader(null); tiles(l, c, p, 2, .90f * h, g);
-        float cx = w * .60f, cy = l.ridge(2, .60f) * h + U * .030f; c.save(); c.clipPath(l.hill(2, .90f * h)); // sentiero di lastre
+        float cx = w * CX, cy = l.ridge(2, CX) * h + U * .030f; c.save(); c.clipPath(l.hill(2, .90f * h)); // sentiero di lastre
         for (int k = 0; k < 70; k++) { float f = k / 69f, x = cx - U * (.05f * f + .16f * (float) Math.sin(f * 3.6f)), y = cy + (.855f * h - cy) * f, a = U * (.022f + .050f * f); p.setColor(Land.lerpColor(0xffcbb78e, 0xfff6f9fd, l.snow)); c.drawOval(new RectF(x - a, y - U * .009f, x + a, y + U * .009f), p); if (k % 3 == 0) { p.setColor(Land.lerpColor(0xffa58f68, 0xffdfe7f0, l.snow)); c.drawOval(new RectF(x - a * .55f, y - U * .004f, x + a * .1f, y + U * .004f), p); } } c.restore();
-        for (int k = 0; k < 20; k++) { float fx = r.nextFloat(); if (fx > .15f && fx < .36f || fx > .36f && fx < .82f) continue; float y = l.ridge(2, fx) * h + U * (.01f + .04f * r.nextFloat()); if (k % 3 == 0) l.conifer(c, p, r, fx * w, y, U * .15f); else l.broadleaf(c, p, r, fx * w, y, U * (.09f + .04f * r.nextFloat())); }
+        for (int k = 0; k < 20; k++) { float fx = r.nextFloat(); if (fx > .11f && fx < .36f || fx > .32f && fx < .80f) continue; float y = l.ridge(2, fx) * h + U * (.01f + .04f * r.nextFloat()); if (k % 3 == 0) l.conifer(c, p, r, fx * w, y, U * .15f); else l.broadleaf(c, p, r, fx * w, y, U * (.09f + .04f * r.nextFloat())); }
         castle(l, c, p, cx, cy, U * .56f);
-        float gx = w * .245f, gy = .758f * h, s = U * .27f; arch(l, c, p, gx, gy, s); l.portal = new float[]{gx, gy, s};
+        float gx = w * .215f, gy = .758f * h, s = U * .27f; arch(l, c, p, gx, gy, s); l.portal = new float[]{gx, gy, s};
         l.isles = new Bitmap[3]; for (int k = 0; k < 3; k++) l.isles[k] = isle(l, k);
     }
     /** Chiazze d'erba chiare e scure, come un prato a scacchi tondi. */
@@ -53,20 +54,41 @@ final class Dragons {
         tower(l, c, p, x - s * .17f, y - s * .20f, s * .065f, s * .33f, 2, tea, .5f); tower(l, c, p, x + s * .20f, y - s * .20f, s * .060f, s * .25f, 2, vio, .7f); tower(l, c, p, x + s * .02f, y - s * .24f, s * .095f, s * .42f, 2, vio, .15f);
         stones(c, p, x, y, s * .30f, s * .33f, s * .038f, st, 4); merlons(l, c, p, x, y - s * .33f, s * .30f, s * .030f, st); stones(c, p, x, y, s * .40f, s * .18f, s * .038f, Land.mul(st, .94f), 5); merlons(l, c, p, x, y - s * .18f, s * .40f, s * .026f, Land.mul(st, .94f));
         tower(l, c, p, x - s * .40f, y + s * .010f, s * .080f, s * .30f, 2, vio, .3f); tower(l, c, p, x + s * .40f, y + s * .010f, s * .080f, s * .30f, 2, tea, .0f);
-        for (int k = -1; k <= 1; k++) arched(l, c, p, x + k * s * .15f, y - s * .215f, s * .022f, s * .075f, 2, k == 0 ? s * .22f : 0, .1f + .2f * (k + 1));
+        for (int k = -1; k <= 1; k++) arched(l, c, p, x + k * s * .120f, y - s * .215f, s * .022f, s * .075f, 2, k == 0 ? s * .22f : 0, .1f + .2f * (k + 1));
         // portone e stendardi
         Path t = new Path(); t.moveTo(x - s * .088f, y); t.lineTo(x - s * .088f, y - s * .10f); t.quadTo(x - s * .088f, y - s * .175f, x, y - s * .175f); t.quadTo(x + s * .088f, y - s * .175f, x + s * .088f, y - s * .10f); t.lineTo(x + s * .088f, y); t.close(); p.setColor(0xffa58f68); c.drawPath(t, p); t = new Path(); t.moveTo(x - s * .066f, y); t.lineTo(x - s * .066f, y - s * .095f); t.quadTo(x - s * .066f, y - s * .152f, x, y - s * .152f); t.quadTo(x + s * .066f, y - s * .152f, x + s * .066f, y - s * .095f); t.lineTo(x + s * .066f, y); t.close(); p.setColor(0xff7a4c2c); c.drawPath(t, p); p.setColor(0xff573318); for (int k = -2; k <= 2; k++) c.drawRect(x + k * s * .025f - s * .0015f, y - s * .135f, x + k * s * .025f + s * .0015f, y, p); p.setColor(0xffe0b548); c.drawRect(x - s * .066f, y - s * .055f, x + s * .066f, y - s * .047f, p); c.drawRect(x - s * .066f, y - s * .105f, x + s * .066f, y - s * .097f, p);
-        for (int k = -1; k <= 1; k += 2) { float bx = x + k * s * .225f; quad(c, p, k < 0 ? vio : tea, bx - s * .030f, y - s * .150f, bx + s * .030f, y - s * .150f, bx + s * .030f, y - s * .060f, bx, y - s * .035f, bx - s * .030f, y - s * .060f); quad(c, p, 0xffe8bf4a, bx, y - s * .125f, bx + s * .015f, y - s * .100f, bx, y - s * .075f, bx - s * .015f, y - s * .100f); }
+        for (int k = -1; k <= 1; k += 2) banner(l, c, p, x + k * s * .232f, y - s * .350f, s * .118f, s * .285f);
         for (int k = -1; k <= 1; k += 2) { float bx = x + k * s * .118f; p.setColor(0xff4a3a2c); c.drawRect(bx - s * .005f, y - s * .115f, bx + s * .005f, y - s * .080f, p); l.window(c, p, bx - s * .010f, y - s * .135f, bx + s * .010f, y - s * .115f, 2, s * .16f, 0); } // torce
     }
+    /** Striscione col volto del cattivo di questo mondo, un re folletto rosso inventato: corona di ferro, orecchie a punta e ghigno. */
+    private static void banner(Land l, Canvas c, Paint p, float x, float y, float bw, float bh) {
+        float a = bw / 2; p.setColor(0xff5a4028); c.drawRect(x - a * 1.25f, y - bw * .05f, x + a * 1.25f, y + bw * .03f, p); p.setColor(0xffe8bf4a); c.drawCircle(x - a * 1.25f, y - bw * .01f, bw * .065f, p); c.drawCircle(x + a * 1.25f, y - bw * .01f, bw * .065f, p);
+        for (int k = 0; k < 2; k++) { float m = k * bw * .07f; quad(c, p, k == 0 ? 0xffe8bf4a : 0xff2b2f5c, x - a + m, y, x + a - m, y, x + a - m, y + bh - m * 1.1f, x, y + bh - bw * .30f - m * 1.1f, x - a + m, y + bh - m * 1.1f); } quad(c, p, 0x30200008, x + a * .45f, y, x + a * .86f, y, x + a * .86f, y + bh * .93f, x + a * .45f, y + bh * .82f);
+        float f = bw * .40f, fy = y + bh * .46f; int sk = 0xffe2523c, dk = 0xffa8302a, ink = 0xff241a26; quad(c, p, dk, x - f * .70f, fy - f * .25f, x - f * 1.28f, fy - f * .62f, x - f * .62f, fy + f * .28f); quad(c, p, dk, x + f * .70f, fy - f * .25f, x + f * 1.28f, fy - f * .62f, x + f * .62f, fy + f * .28f); // orecchie
+        Path t = new Path(); t.moveTo(x - f * .82f, fy - f * .55f); t.lineTo(x + f * .82f, fy - f * .55f); t.quadTo(x + f * .86f, fy + f * .45f, x, fy + f * 1.10f); t.quadTo(x - f * .86f, fy + f * .45f, x - f * .82f, fy - f * .55f); t.close(); p.setColor(sk); c.drawPath(t, p);
+        quad(c, p, 0xff8a93a6, x - f * .92f, fy - f * .48f, x - f * 1.0f, fy - f * 1.35f, x - f * .48f, fy - f * .88f, x, fy - f * 1.55f, x + f * .48f, fy - f * .88f, x + f * 1.0f, fy - f * 1.35f, x + f * .92f, fy - f * .48f); p.setColor(0xffe8bf4a); c.drawCircle(x, fy - f * .74f, f * .15f, p); // corona
+        for (int k = -1; k <= 1; k += 2) { quad(c, p, 0xfffff0a0, x + k * f * .14f, fy + f * .05f, x + k * f * .66f, fy - f * .20f, x + k * f * .56f, fy + f * .22f); p.setColor(0xff3a1030); c.drawCircle(x + k * f * .40f, fy + f * .05f, f * .105f, p); quad(c, p, ink, x + k * f * .06f, fy + f * .02f, x + k * f * .76f, fy - f * .36f, x + k * f * .74f, fy - f * .16f, x + k * f * .10f, fy + f * .15f); } // occhi e sopracciglia
+        quad(c, p, dk, x - f * .13f, fy + f * .36f, x, fy + f * .10f, x + f * .13f, fy + f * .36f); t = new Path(); t.moveTo(x - f * .50f, fy + f * .42f); t.quadTo(x, fy + f * .62f, x + f * .50f, fy + f * .42f); t.quadTo(x, fy + f * .98f, x - f * .50f, fy + f * .42f); t.close(); p.setColor(ink); c.drawPath(t, p); for (int k = -1; k <= 1; k += 2) quad(c, p, 0xfffdf8ea, x + k * f * .34f, fy + f * .49f, x + k * f * .16f, fy + f * .53f, x + k * f * .23f, fy + f * .72f); // ghigno
+    }
     private static void merlons(Land l, Canvas c, Paint p, float x, float y, float a, float q, int st) { for (float u = x - a; u < x + a - q * .5f; u += q * 1.75f) { p.setColor(Land.mul(st, u > x + a * .5f ? .80f : 1.02f)); c.drawRect(u, y - q, u + q, y + 1, p); if (l.snow > 0) { p.setColor(0xfff4f8ff); c.drawRect(u, y - q * (1 + .35f * l.snow), u + q, y - q * .9f, p); } } }
+    /** Punto del portale: f va dal piede sinistro (0) al destro (1), o è la distanza dal vano, in frazioni di s. */
+    static float[] gate(float x, float y, float s, float f, float o) {
+        double an = Math.toRadians(145 + 250 * Math.max(0, Math.min(1, (f - .12f) / .76f))); float leg = f < .12f ? f / .12f : f > .88f ? (1 - f) / .12f : 1, ry = .44f + o, top = .53f - ry * (float) Math.sin(an); return new float[]{x + s * (.300f + o) * (float) Math.cos(an) + (f < .5f ? -1 : 1) * s * .016f * (1 - leg), y - s * top * leg};
+    }
+    static Path opening(float x, float y, float s, float o) { Path q = new Path(); for (int i = 0; i <= 60; i++) { float[] e = gate(x, y, s, i / 60f, o); if (i == 0) q.moveTo(e[0], e[1]); else q.lineTo(e[0], e[1]); } q.close(); return q; }
+    private static void slab(Canvas c, Paint p, int col, float x, float y, float s, float f0, float f1, float o0, float o1) {
+        Path q = new Path(); for (int i = 0; i <= 8; i++) { float[] e = gate(x, y, s, f0 + (f1 - f0) * i / 8, o1); if (i == 0) q.moveTo(e[0], e[1]); else q.lineTo(e[0], e[1]); } for (int i = 8; i >= 0; i--) { float[] e = gate(x, y, s, f0 + (f1 - f0) * i / 8, o0); q.lineTo(e[0], e[1]); } q.close(); p.setColor(col); c.drawPath(q, p);
+    }
+    /** Arco di pietra chiara con riquadri blu bordati d'oro. */
     private static void arch(Land l, Canvas c, Paint p, float x, float y, float s) {
-        p.setColor(0x38101808); c.drawOval(new RectF(x - s * .52f, y - s * .05f, x + s * .62f, y + s * .08f), p); for (int k = 0; k < 2; k++) { float a = s * (.50f - .08f * k); p.setColor(Land.lerpColor(k == 0 ? 0xff9f8b66 : 0xffcdb98f, 0xfff3f7fd, l.snow * .8f)); c.drawOval(new RectF(x - a, y - s * (.045f + .045f * k), x + a, y + s * (.060f - .045f * k)), p); }
-        p.setColor(0xff3b3566); c.drawOval(new RectF(x - s * .30f, y - s * .98f, x + s * .30f, y - s * .02f), p); int n = 17; Random r = new Random(2);
-        for (int k = 0; k < n; k++) { double an = Math.toRadians(125 + 290.0 * k / (n - 1)); float ox = x + (float) Math.cos(an) * s * .355f, oy = y - s * .50f + (float) Math.sin(an) * s * .535f; c.save(); c.translate(ox, oy); c.rotate((float) Math.toDegrees(Math.atan2(Math.sin(an) * .355, Math.cos(an) * .535)) + 90); int st = Land.mul(0xffd2bf98, .84f + .26f * r.nextFloat() - (ox > x ? .14f : 0)); p.setColor(Land.mul(st, .62f)); c.drawRoundRect(new RectF(-s * .068f, -s * .072f, s * .068f, s * .072f), s * .02f, s * .02f, p); p.setColor(st); c.drawRoundRect(new RectF(-s * .060f, -s * .066f, s * .060f, s * .058f), s * .02f, s * .02f, p); c.restore(); }
-        for (int k = -1; k <= 1; k += 2) { Path t = new Path(); t.moveTo(x + k * s * .17f, y - s * 1.06f); t.quadTo(x + k * s * .30f, y - s * 1.10f, x + k * s * .36f, y - s * 1.30f); t.quadTo(x + k * s * .40f, y - s * 1.06f, x + k * s * .28f, y - s * .94f); t.close(); p.setColor(k < 0 ? 0xfff0e3c4 : 0xffcdbd98); c.drawPath(t, p); } // corna sull'arco
-        quad(c, p, 0xff2fb5c9, x, y - s * 1.17f, x + s * .065f, y - s * 1.06f, x, y - s * .95f, x - s * .065f, y - s * 1.06f); quad(c, p, 0xff8fe6f0, x, y - s * 1.17f, x, y - s * 1.05f, x - s * .065f, y - s * 1.06f);
-        if (l.snow > 0) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(s * .04f * l.snow); p.setStrokeCap(Paint.Cap.ROUND); p.setColor(0xfff6f9fd); c.drawArc(new RectF(x - s * .41f, y - s * 1.10f, x + s * .41f, y + s * .10f), 215, 110, false, p); p.setStyle(Paint.Style.FILL); }
+        p.setColor(0x38101808); c.drawOval(new RectF(x - s * .56f, y - s * .05f, x + s * .66f, y + s * .08f), p); for (int k = 0; k < 2; k++) { float a = s * (.54f - .07f * k); p.setColor(Land.lerpColor(k == 0 ? 0xff8f97a8 : 0xffc9d0dc, 0xfff3f7fd, l.snow * .8f)); c.drawOval(new RectF(x - a, y - s * (.045f + .045f * k), x + a, y + s * (.060f - .045f * k)), p); }
+        for (int k = -1; k <= 1; k += 2) { Path t = new Path(); t.moveTo(x + k * s * .17f, y - s * 1.06f); t.quadTo(x + k * s * .30f, y - s * 1.12f, x + k * s * .36f, y - s * 1.32f); t.quadTo(x + k * s * .42f, y - s * 1.06f, x + k * s * .30f, y - s * .92f); t.close(); p.setColor(k < 0 ? 0xfff0e3c4 : 0xffcdbd98); c.drawPath(t, p); } // corna sull'arco
+        p.setColor(0xff4aaee6); c.drawPath(opening(x, y, s, .01f), p); slab(c, p, 0xff7e8aa6, x, y, s, 0, 1, 0, .158f);
+        for (int k = 0; k < 2; k++) { float a = k * .5f, b = a + .5f; slab(c, p, k == 0 ? 0xffe3e8f0 : 0xffb9c2d2, x, y, s, a, b, .010f, .150f); slab(c, p, k == 0 ? 0xfff6f9fd : 0xffd3dbe8, x, y, s, a, b, .006f, .030f); } // spigolo interno illuminato
+        for (int k = 0; k < 8; k++) { float a = .016f + k * .1235f, b = a + .1045f; boolean d = k > 3; slab(c, p, d ? 0xffb98f35 : 0xffe2bd58, x, y, s, a, b, .038f, .140f); slab(c, p, d ? 0xff2c4a8c : 0xff3f66b4, x, y, s, a + .007f, b - .007f, .050f, .128f); slab(c, p, d ? 0xff3a5ca4 : 0xff5d86d2, x, y, s, a + .007f, b - .007f, .096f, .128f);
+            float[] m = gate(x, y, s, (a + b) / 2, .088f); float z = s * .021f; quad(c, p, d ? 0xff86b6e0 : 0xffb4dcf8, m[0], m[1] - z * 1.3f, m[0] + z, m[1], m[0], m[1] + z * 1.3f, m[0] - z, m[1]); } // rombo inciso
+        quad(c, p, 0xff2fb5c9, x, y - s * 1.24f, x + s * .070f, y - s * 1.11f, x, y - s * .97f, x - s * .070f, y - s * 1.11f); quad(c, p, 0xff8fe6f0, x, y - s * 1.24f, x, y - s * 1.10f, x - s * .070f, y - s * 1.11f);
+        if (l.snow > 0) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(s * .04f * l.snow); p.setStrokeCap(Paint.Cap.ROUND); p.setColor(0xfff6f9fd); Path q = new Path(); for (int i = 0; i <= 20; i++) { float[] e = gate(x, y, s, .30f + .40f * i / 20, .155f); if (i == 0) q.moveTo(e[0], e[1]); else q.lineTo(e[0], e[1]); } c.drawPath(q, p); p.setStyle(Paint.Style.FILL); }
     }
     /** Isola sospesa su una tela sua, così galleggia: 0 albero, 1 torre, 2 cascatella. */
     private static Bitmap isle(Land l, int k) {
