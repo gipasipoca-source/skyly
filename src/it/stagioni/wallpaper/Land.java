@@ -18,7 +18,7 @@ final class Land {
     float beaconX, beaconY;                 // lanterna del faro, sul piano 2
     final java.util.ArrayList<float[]> lights = new java.util.ArrayList<>(); // x0,y0,x1,y1,piano,raggio alone,soglia
     Space space; String key = "";           // solo per lo spazio
-    float[] fire, falls;                    // fuoco del campo (piano 2); cascata: x, y dei tre livelli, mezze larghezze
+    float[] fire, falls;                    // fuoco del campo (piano 2); cascata: x, y del bordo, y del laghetto, mezza larghezza in basso
     float[] smoke;                          // x, y, scala sul piano 2
     static final float FARO = .335f; // posizione del faro, frazione della larghezza
     static float horizon(int kind) { return kind == MARE ? .60f : kind == CITTA ? .55f : .50f; }
@@ -380,6 +380,7 @@ final class Land {
             for (int a = 0; a < 5; a++) c.drawCircle(x + (float) Math.cos(a * 1.257f) * s, y - s * 3 + (float) Math.sin(a * 1.257f) * s * .8f, s * .72f, p);
             p.setColor(0xffe8b030); c.drawCircle(x, y - s * 3, s * .5f, p);
         }
+        if (kind == CASCATA) Falls.shore(this, c, p);
         // foglie cadute in autunno
         float fall = kind == DESERTO ? 0 : smooth(280, 318, day) * (1 - smooth(345, 366, day)) * (1 - Math.min(1, snow * 1.5f));
         for (int k = 0; k < 520 * fall; k++) {
