@@ -52,6 +52,8 @@ ANDROID_SDK=/percorso/sdk ./build.sh   # crea out/Skyly.apk
 ANDROID_SDK=/percorso/sdk ./test.sh    # la prima volta serve Maven
 ```
 
+**Pubblicare una versione:** si mette in `release/` l'APK già firmato con il testo `note.md`. Quando arriva su `main`, GitHub controlla firma e versione e crea la Release. La chiave di firma non è nel repository né su GitHub.
+
 Senza `KEYSTORE` e `KEYSTORE_PASS` l'app viene firmata con una chiave di prova: funziona, ma non può aggiornare quella ufficiale.
 
 ## Licenza
