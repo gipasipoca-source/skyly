@@ -25,5 +25,11 @@ echo "APK a posto: Skyly $ver ($code), firma ufficiale"
 if gh release view "v$ver" >/dev/null 2>&1; then echo "La release v$ver c'è già: niente da fare"; exit 0; fi
 last=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // "v0"')
 [ "$(printf '%s\n' "${last#v}" "$ver" | sort -V | tail -1)" = "$ver" ] || no "$ver non è più recente di $last"
-gh release create "v$ver" "$apk" --target "$GITHUB_SHA" --title "Skyly $ver" --notes-file release/note.md --latest
+# GitHub a volte risponde con un errore temporaneo: si riprova, senza mai pubblicare due volte.
+for i in 1 2 3 4; do
+  gh release create "v$ver" "$apk" --target "$GITHUB_SHA" --title "Skyly $ver" --notes-file release/note.md --latest && break
+  if gh release view "v$ver" --json isDraft,assets --jq 'select(.isDraft | not) | .assets[].name' 2>/dev/null | grep -qx "Skyly-$ver.apk"; then break; fi
+  [ $i -lt 4 ] || no "GitHub non ha accettato la release v$ver"
+  sleep $((i * 15))
+done
 echo "Pubblicata v$ver"

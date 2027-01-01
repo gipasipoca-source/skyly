@@ -71,7 +71,7 @@ final class Updates {
 
     // --- novità: una finestra sola dopo l'aggiornamento, mai alla prima installazione
     static final String[] NEWS = {
-        "Draghi: lo scrigno ora si apre. Il drago porta in bocca le gemme e la sfera e le lascia cadere dentro, e il tesoro cresce un po' alla volta."};
+        "Draghi: il drago sa correre. Dopo aver riempito lo scrigno si fa una galoppata nel prato, e se il folletto ruba la sfera lo insegue finché non la molla. Decolla di rincorsa e atterra planando."};
     static boolean newsDue(Context c) { PackageInfo i = self(c); return i.firstInstallTime != i.lastUpdateTime && prefs(c).getLong("news", 0) < code(c); }
     static void newsShown(Context c) { prefs(c).edit().putLong("news", code(c)).apply(); }
 }
