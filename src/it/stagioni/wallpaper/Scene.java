@@ -48,6 +48,14 @@ final class Scene {
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ALPHA_8); java.nio.ByteBuffer z = java.nio.ByteBuffer.allocate(b.getRowBytes() * h); for (int y = 0; y < h; y++) { z.position(y * b.getRowBytes()); z.put(a, y * w, w); } z.rewind(); b.copyPixelsFromBuffer(z); return b;
     }
 
+    /** Pescatori e altri visitatori, in ogni sfondo che ne ha: a volte ci sono e a volte no. Si decide ogni ora, in modo diverso per ogni sfondo. */
+    static boolean around(int kind, long ms) { long n = (ms / 3600000L) * 0x9E3779B97F4A7C15L + kind * 0xC2B2AE3D27D4EB4FL; n = (n ^ (n >>> 30)) * 0xBF58476D1CE4E5B9L; n = (n ^ (n >>> 27)) * 0x94D049BB133111EBL; n ^= n >>> 31; return (n >>> 1) % 100 < 55; }
+    private float guest; volatile long clock; private float here = -1; private int hereKind = -1; // clock: ora fissa per le prove, 0 = quella vera
+    /** Quanto si vede il visitatore: arriva e va via in dissolvenza, e con il temporale non c'è. */
+    private float visitor(int kind, float dt) {
+        float to = !sky.storm && around(kind, clock != 0 ? clock : System.currentTimeMillis()) ? 1 : 0; if (here < 0 || hereKind != kind) { here = to; hereKind = kind; } else here += Math.max(-dt / 3, Math.min(dt / 3, to - here)); return here;
+    }
+
     Scene(boolean sync) {
         this.sync = sync;
         Random r = new Random(4); for (float[] a : rnd) for (int i = 0; i < a.length; i++) a[i] = r.nextFloat();
@@ -134,7 +142,7 @@ final class Scene {
         elev += ((float) a.sunElev - elev) * k; moonEl += ((float) a.moonElev - moonEl) * k;
         windRun += dt * (.25 + wind);
         shade += Math.max(-dt / .35f, Math.min(dt / .35f, (locked ? 1 : 0) - shade));
-        ensureLand(dt); if (land != null) hz0 += (Land.horizon(land.kind) - hz0) * (land.kind == Land.VALLE && hz0 == .5f ? 0 : t < .3 ? 1 : k);
+        ensureLand(dt); guest = land == null ? 0 : visitor(land.kind, dt); if (land != null) hz0 += (Land.horizon(land.kind) - hz0) * (land.kind == Land.VALLE && hz0 == .5f ? 0 : t < .3 ? 1 : k);
 
         if (land == null ? kind == Land.SPAZIO : land.kind == Land.SPAZIO) { orbit(c, s, a); return; }
         float dayl = Land.smooth(-8, 8, elev), gloom = Land.smooth(.45f, 1, cloud) * (.72f + .28f * Math.max(rain, s.storm ? 1 : 0));
@@ -336,7 +344,7 @@ final class Scene {
             if (i == 2 && l.beaconY > 0 && night > .05f) beacon(c, l.beaconX + x, l.beaconY, night * alpha);
             if (i == 2 && l.falls != null) cascade(c, l, alpha, li, hor, x);
             if (i == 2 && l.fire != null) { if (elev > -7 && !s.storm) caravan(c, l, alpha, li, hor, x); if (dim > .05f && rain < .3f) campfire(c, l.fire[0] + x, l.fire[1], dim * alpha * (1 - rain * 3.3f)); }
-            if (i == 3 && l.kind == Land.CASCATA && !s.storm) angler(c, l, alpha, li, hor, x, x0 + px * par[2], dim, dayl);
+            if (i == 3 && l.kind == Land.CASCATA && guest > .01f && l == land) angler(c, l, alpha * guest, li, hor, x, x0 + px * par[2], dim, dayl);
             if (l.isles != null) { if (i == 0) isles(c, l, alpha, li, hor, px, dim, s); if (i == 2) portal(c, l, alpha, x, dim); if (i == 2 && !s.storm) dragon(c, alpha, li, hor, px * .08f); if (i == 3) gems(c, l, alpha, li, x, dim); }
             if (i == 1 && l.kind == Land.MARE && !s.storm && wind < .9f && fog < .5f) boat(c, alpha, li, l.waterY + h * .052f, dayl);
             if (i == l.waterAfter) water(c, l, alpha, li, hor, mid, x0, px, par, hz, wet, a, clear, dayl);
@@ -393,7 +401,8 @@ final class Scene {
         p.setStyle(Paint.Style.STROKE); p.setColor(fc(0xff6b4a2c, li, hor, al)); p.setStrokeWidth(s * .030f); q.reset(); q.moveTo(mx - s * .15f, my + s * .09f); q.quadTo(x + s * .85f, y - s * .86f, tx, ty); c.drawPath(q, p); p.setStrokeWidth(Math.max(1, s * .007f)); p.setColor(alpha(Land.lerpColor(tint(0xffeef2f4, li), hor, .2f), al * .8f)); q.reset(); q.moveTo(tx, ty); q.quadTo((tx + fx) / 2 - s * .04f, (ty + fy) / 2 + s * .10f * (1 - pull), fx, fy - s * .03f); c.drawPath(q, p);
         p.setColor(coatD); p.setStrokeWidth(s * .090f); q.reset(); q.moveTo(hx + s * .025f, hy - s * .33f + br); q.lineTo(hx + s * .15f, hy - s * .13f); q.lineTo(mx - s * .03f, my + s * .01f); c.drawPath(q, p); p.setStyle(Paint.Style.FILL); p.setColor(skin); c.drawCircle(mx, my, s * .042f, p);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(s * .010f); for (int k = 0; k < 2; k++) { float f = (float) ((t * .28 + k * .5) % 1), r = s * (.03f + (.16f + .12f * pull) * f); p.setColor(alpha(Land.lerpColor(hor, 0xffffff, .3f * dayl), al * .55f * (1 - f))); rf.set(fx - r, fy - r * .28f, fx + r, fy + r * .28f); c.drawOval(rf, p); } p.setStyle(Paint.Style.FILL); p.setColor(alpha(tint(0xffe2503c, li), al)); c.drawCircle(fx, fy - s * .010f, s * .024f, p); p.setColor(alpha(tint(0xffffffff, li), al)); c.drawCircle(fx, fy - s * .030f, s * .013f, p);
-        // lanterna a terra
+        // secchio e lanterna a terra
+        float ex = x - s * .62f; p.setColor(fc(0xff5f7f92, li, hor, al)); q.reset(); q.moveTo(ex - s * .11f, y - s * .20f); q.lineTo(ex + s * .11f, y - s * .20f); q.lineTo(ex + s * .085f, y + s * .02f); q.lineTo(ex - s * .085f, y + s * .02f); q.close(); c.drawPath(q, p); p.setColor(fc(0xff86a6b8, li, hor, al)); rf.set(ex - s * .11f, y - s * .225f, ex + s * .11f, y - s * .175f); c.drawOval(rf, p); p.setColor(fc(0xff35505e, li, hor, al)); rf.set(ex - s * .09f, y - s * .215f, ex + s * .09f, y - s * .185f); c.drawOval(rf, p);
         float gx = x + s * .74f, gy = y + s * .05f; p.setColor(fc(0xff33302c, li, hor, al)); c.drawRect(gx - s * .055f, gy - s * .025f, gx + s * .055f, gy, p); c.drawRect(gx - s * .050f, gy - s * .175f, gx + s * .050f, gy - s * .150f, p); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(s * .012f); rf.set(gx - s * .045f, gy - s * .245f, gx + s * .045f, gy - s * .12f); c.drawArc(rf, 180, 180, false, p); p.setStyle(Paint.Style.FILL); p.setColor(fc(0xffd8d2b8, li, hor, al)); c.drawRect(gx - s * .038f, gy - s * .150f, gx + s * .038f, gy - s * .025f, p);
         if (lamp > .03f) { float fl = .93f + .07f * (float) Math.sin(t * 5.3) * (float) Math.sin(t * 3.1); glow(c, gx, gy - s * .09f, s * 1.15f, 0xffb050, .48f * lamp * fl); glow(c, gx, gy - s * .09f, s * .20f, 0xffe0a0, .85f * lamp * fl); p.setColor(alpha(0xfff0c0, lamp)); c.drawCircle(gx, gy - s * .088f, s * .030f, p); }
     }
@@ -492,7 +501,7 @@ final class Scene {
         float rough = .35f + wind; int hi = Land.lerpColor(hor, 0xffffff, .35f * dayl + .08f), n = lake ? 34 : 64;
         for (int i = 0; i < n; i++) { float[] r = rnd[i]; float d = (i + .5f) / n, y = y0 + hh * d * d + (float) Math.sin(t * .9 + r[3] * 6) * U * .004f * d, ln = U * (.02f + .12f * d) * (.5f + r[1]), sp = w + ln * 2, x = (float) ((r[0] + (lake ? .15 : 1) * windRun * (.006 + .02 * d)) % 1) * sp - ln;
             p.setColor(alpha(i % 3 == 0 ? Land.mul(near, .8f) : hi, al * Math.min(.5f, rough * (lake ? .22f : .34f)) * (.55f + .45f * (float) Math.sin(t * (.7 + r[2]) + i)))); rf.set(x - ln, y, x + ln, y + U * (.0014f + .0052f * d) * (lake ? .7f : 1.1f)); c.drawOval(rf, p); }
-        if (lake) { if (!sky.storm && l.kind == Land.LAGO) fisherman(c, al, li, hor, x0 + px * par[2] + l.lw * .735f + (float) Math.sin(t * .05) * U * .03f, h * .797f, dayl); if (l.falls != null) foam(c, l, al, li, hor, x0 + px * par[2], clear); return; }
+        if (lake) { if (l.kind == Land.LAGO && guest > .01f && l == land) fisherman(c, al * guest, li, hor, x0 + px * par[2] + l.lw * .735f + (float) Math.sin(t * .05) * U * .03f, h * .797f, dayl); if (l.falls != null) foam(c, l, al, li, hor, x0 + px * par[2], clear); return; }
         // schiuma sul bagnasciuga: segue la spiaggia, che copre la parte bassa
         p.setStyle(Paint.Style.STROKE); p.setStrokeJoin(Paint.Join.ROUND);
         for (int k = 0; k < 3; k++) { double ph = (t * .11 + k / 3.0) % 1; float off = (float) (Math.pow(1 - ph, 1.3) * .040 - .004), a2 = (float) (Math.sin(ph * Math.PI)) * al * (.75f - .15f * Math.max(0, 1 - dayl)); Path q = new Path();

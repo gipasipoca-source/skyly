@@ -173,6 +173,11 @@ public class Checks {
     Activity act = Robolectric.buildActivity(MainActivity.class).setup(new android.os.Bundle()).get(); View v = act.getWindow().getDecorView(); v.measure(View.MeasureSpec.makeMeasureSpec(720, 1<<30), View.MeasureSpec.makeMeasureSpec(1560, 1<<30)); v.layout(0, 0, 720, 1560);
     java.lang.reflect.Field f = MainActivity.class.getDeclaredField("pick"); f.setAccessible(true); View[] k = (View[]) f.get(act); assertEquals(Land.NAMES.length, k.length); for (int i = 0; i < k.length; i++) { assertTrue(Land.NAMES[i] + " " + k[i].getHeight(), k[i].getHeight() > 100); assertEquals(k[0].getWidth(), k[i].getWidth(), 1); } act.finish();
   }
+  /** Il pescatore a volte c'è e a volte no: cambia solo allo scoccare dell'ora, e non insieme in tutti gli sfondi. */
+  @Test public void pescatoreAVolte() {
+    long h = 3600000L, t0 = 1798761600000L / h * h; int same = 0; for (int kd : new int[]{Land.LAGO, Land.CASCATA}) { int n = 0, run = 0, max = 0; Boolean last = null; for (int i = 0; i < 24 * 60; i++) { boolean b = Scene.around(kd, t0 + i * h); assertEquals(b, Scene.around(kd, t0 + i * h + h - 1)); if (b) n++; run = last != null && last == b ? run + 1 : 1; last = b; max = Math.max(max, run); if (kd == Land.LAGO && b == Scene.around(Land.CASCATA, t0 + i * h)) same++; } assertTrue("presenze " + n, n > 24 * 60 * .45 && n < 24 * 60 * .65); assertTrue("di fila " + max, max < 24); } assertTrue("" + same, same < 24 * 60 * .65);
+    for (int kd : new int[]{Land.LAGO, Land.CASCATA}) { long in = t0, out = t0; while (!Scene.around(kd, in)) in += h; while (Scene.around(kd, out)) out += h; Bitmap[] b = new Bitmap[3]; for (int m = 0; m < 3; m++) { Scene s = new Scene(true); s.kind = kd; s.day = 195; s.clock = m == 1 ? out : in; Astro a = new Astro(); a.sunElev = 40; a.sunX = .5; a.moonElev = -20; s.astro = a; s.sky = Sky.fromCode(1); s.resize(360, 740); b[m] = Bitmap.createBitmap(360, 740, Bitmap.Config.ARGB_8888); s.draw(new Canvas(b[m]), .03f); s.close(); } assertTrue(b[0].sameAs(b[2])); assertFalse(Land.NAMES[kd], b[0].sameAs(b[1])); }
+  }
   static String CASES = System.getProperty("ui", "");
   @Test public void schermate() throws Exception {
     android.content.Context c = RuntimeEnvironment.getApplication();

@@ -60,11 +60,10 @@ final class Falls {
         cabin(l, c, p, w * .195f, base - U * .022f, U * .165f);
         for (int k = 0; k < 17; k++) { float fx = .20f + .55f * k / 16f + .02f * r.nextFloat(); if (Math.abs(fx - X) * w < half(1) * U * .95f) continue; rock(l, c, p, r, fx * w, base + U * .004f, U * (.014f + .026f * r.nextFloat())); }
     }
-    /** Sgabello, secchio e lanterna del pescatore, sulla riva vicina. */
+    /** Il masso della riva su cui a volte siede il pescatore. */
     static final float SEAT = .275f;
     static void shore(Land l, Canvas c, Paint p) {
         float s = l.U * .17f, x = l.lw * SEAT, y = l.ridge(3, SEAT) * l.h + l.U * .040f; p.setColor(0x40101808); c.drawOval(new RectF(x - s * .55f, y - s * .05f, x + s * .50f, y + s * .07f), p); Random r = new Random(3); rock(l, c, p, r, x - s * .05f, y + s * .02f, s * .29f);
-        float bx = x - s * .62f; p.setColor(0xff5f7f92); Path t = new Path(); t.moveTo(bx - s * .11f, y - s * .20f); t.lineTo(bx + s * .11f, y - s * .20f); t.lineTo(bx + s * .085f, y + s * .02f); t.lineTo(bx - s * .085f, y + s * .02f); t.close(); c.drawPath(t, p); p.setColor(0xff86a6b8); c.drawOval(new RectF(bx - s * .11f, y - s * .225f, bx + s * .11f, y - s * .175f), p); p.setColor(0xff35505e); c.drawOval(new RectF(bx - s * .09f, y - s * .215f, bx + s * .09f, y - s * .185f), p);
     }
     private static void cabin(Land l, Canvas c, Paint p, float x, float y, float s) {
         float a = s * .46f; l.cover(x - a, y - s * .8f, x + a, y); p.setColor(0xff8b8479); c.drawRect(x - a, y - s * .10f, x + a, y + s * .05f, p); p.setColor(0xff8a5d3c); c.drawRect(x - a, y - s * .44f, x + a, y - s * .10f, p); p.setColor(0xff6e472c); for (int k = 0; k < 6; k++) c.drawRect(x - a, y - s * (.155f + .055f * k), x + a, y - s * (.145f + .055f * k), p); p.setColor(0x34000000); c.drawRect(x + a * .72f, y - s * .44f, x + a, y, p);
