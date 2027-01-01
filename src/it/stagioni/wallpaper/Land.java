@@ -357,7 +357,7 @@ final class Land {
         if (kind == LAGO) pier(c, p);
         p.setShader(new LinearGradient(0, .77f * h, 0, h, mul(g, 1.05f), mul(g, snow > .2f ? .86f : sand ? .80f : .50f), Shader.TileMode.CLAMP));
         c.drawPath(hill(3, h + 2), p); p.setShader(null);
-        float[] tx = {.74f, .80f, .74f, .20f, .5f, .21f, .87f, .77f, .185f, .895f, .90f}, ts = {.82f, .60f, .66f, .74f, .7f, .60f, .66f, .72f, .74f, .62f, .54f};
+        float[] tx = {.74f, .80f, .74f, .20f, .5f, .21f, .87f, .77f, .185f, .895f, .93f}, ts = {.82f, .60f, .66f, .74f, .7f, .60f, .66f, .72f, .74f, .62f, .47f};
         treeX = lw * tx[kind]; treeY = ridge(3, tx[kind]) * h + h * .022f; treeS = Math.min(U * ts[kind], h * .40f);
         if (kind == CITTA) cityPark(c, p); else if (sand) beach(c, p); else if (kind == COLLINE) Places.bigCypresses(this, c, p); else if (kind == GIAPPONE) Places.lantern(this, c, p); else if (kind == VILLAGGIO) Places.fence(this, c, p); else if (kind == DESERTO) Desert.ground(this, c, p);
         // ombra morbida sotto l'albero

@@ -132,12 +132,12 @@ public class Checks {
     k.pause().stop(); k.destroy(); Updates.setAuto(c, false); UpdateNotifier.sync(c); assertNull(c.getSystemService(android.app.job.JobScheduler.class).getPendingJob(UpdateNotifier.ID));
   }
   private static void tap(View in, String text) { java.util.ArrayList<View> f = new java.util.ArrayList<>(); in.findViewsWithText(f, text, View.FIND_VIEWS_WITH_TEXT); f.removeIf(q -> !q.isClickable()); assertEquals(1, f.size()); f.get(0).performClick(); org.robolectric.shadows.ShadowLooper.idleMainLooper(); }
-  /** La scelta 30/60 in Dettagli si salva; un valore strano vale 30. */
+  /** La scelta 30/60/120 in Dettagli si salva; un valore strano vale 30. */
   @Test public void fotogrammi() {
     android.content.Context c = RuntimeEnvironment.getApplication(); assertEquals(30, World.fps(c)); android.os.Bundle b = new android.os.Bundle(); b.putInt("tab", 2); Activity act = Robolectric.buildActivity(MainActivity.class).setup(b).get();
-    tap(act.getWindow().getDecorView(), "60"); assertEquals(60, World.fps(c)); World.setFps(c, 144); assertEquals(30, World.fps(c));
+    tap(act.getWindow().getDecorView(), "60"); assertEquals(60, World.fps(c)); tap(act.getWindow().getDecorView(), "120"); assertEquals(120, World.fps(c)); assertEquals(120, act.getWindow().getAttributes().preferredRefreshRate, 0); World.setFps(c, 144); assertEquals(30, World.fps(c));
     assertFalse(World.keepFps(c)); tap(act.getWindow().getDecorView(), "Ignora il risparmio energetico"); assertTrue(World.keepFps(c));
-    assertEquals(10, World.target(60, true, false)); assertEquals(60, World.target(60, true, true)); assertEquals(30, World.target(30, true, true)); assertEquals(60, World.target(60, false, false)); act.finish();
+    assertEquals(10, World.target(60, true, false)); assertEquals(60, World.target(60, true, true)); assertEquals(30, World.target(30, true, true)); assertEquals(60, World.target(60, false, false)); assertEquals(120, World.target(120, false, false)); assertEquals(10, World.target(120, true, false)); act.finish();
   }
   /** Ad Android si dichiarano colori scuri della stessa tinta, così l'orologio della schermata di blocco è chiaro. */
   @Test public void orologio() {
@@ -210,4 +210,15 @@ public class Checks {
   }
   private static long luce(Bitmap b, int x, int y) { long s = 0; for (int i = -20; i <= 20; i++) for (int j = -20; j <= 20; j++) { int c = b.getPixel(x + i, y + j); s += Color.blue(c) + Color.green(c); } return s / 1681; }
   private static long alfa(Bitmap b, int x, int y) { long s = 0; for (int i = -6; i <= 6; i++) for (int j = -6; j <= 6; j++) s += Color.alpha(b.getPixel(x + i, y + j)); return s / 169; }
+    /** Il drago non lascia scie: disegnato dopo altre pose e misure è uguale a uno appena creato, e si vede. */
+    @Test public void dragoSenzaScie() {
+        Drake a = new Drake(); for (int i = 0; i < 9; i++) a.draw(60 + 5 * i, (float) Math.cos(i), (float) Math.sin(i), (float) Math.sin(i), i % 2, i, -1, 0, 0, 1);
+        a.draw(80, .6f, .8f, .3f, 0, 4, -1, 0, 0, 1); Drake b = new Drake(); b.draw(80, .6f, .8f, .3f, 0, 4, -1, 0, 0, 1); int seen = 0; float[] hsv = new float[3];
+        for (int y = 0; y < a.bmp.getHeight(); y += 2) for (int x = 0; x < a.bmp.getWidth(); x += 2) { int p = a.bmp.getPixel(x, y), q = x < b.bmp.getWidth() && y < b.bmp.getHeight() ? b.bmp.getPixel(x, y) : 0; Assert.assertEquals(x + "," + y, q, p); if (Color.alpha(p) > 200) { Color.colorToHSV(p, hsv); if (hsv[0] > 250 && hsv[0] < 300) seen++; } }
+        Assert.assertTrue("viola " + seen, seen > 300);
+    }
+  /** Un giro intero del drago (volo, gemme, sfera e ladro) si disegna senza errori, e senza sfera quando non esce. */
+  @Test public void giroDelDrago() {
+    Bitmap b = Bitmap.createBitmap(180, 390, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); for (int r = 0; r < 2; r++) { Scene.rare = r; Scene s = new Scene(true); s.kind = Land.DRAGHI; s.resize(180, 390); for (int i = 0; i < 400; i++) s.draw(c, .5f); s.close(); } Scene.rare = .15;
+  }
 }
