@@ -56,7 +56,10 @@ final class World {
         return android.app.WallpaperColors.fromBitmap(m);
     }
 
-    void apply(Context c, Scene s) {
+    /** Il tesoro dello scrigno di Draghi resta anche quando lo sfondo riparte. */
+    private static int saved = -1;
+    private static synchronized void treasure(Context c) { if (saved < 0) { saved = Weather.prefs(c).getInt("hoard", 0); Scene.hoard += saved; } if (Scene.hoard != saved) { saved = Scene.hoard; Weather.prefs(c).edit().putInt("hoard", saved).apply(); } }
+    void apply(Context c, Scene s) { treasure(c);
         long now = System.currentTimeMillis(); Weather.Place p = Weather.placeOrGuess(c);
         Astro a = Astro.at(now, p.lat, p.lon);
         if (tryElev != null) { boolean night = tryElev < -10; a.sunElev = tryElev; a.sunX = tryElev < 5 ? .18 : .35; a.moonElev = night ? 38 : -20; a.moonX = .3; a.moonPhase = .4; }
