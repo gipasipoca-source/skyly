@@ -10,7 +10,7 @@ Sfondo animato per Android che segue le stagioni, il sole e il meteo reale del l
 
 ## Cosa fa
 
-- Dieci sfondi: Valle, Mare, Città, Lago, Spazio, Colline, Giappone, Villaggio, Deserto e Cascata
+- Undici sfondi: Valle, Mare, Città, Lago, Spazio, Colline, Giappone, Villaggio, Deserto, Cascata e Draghi
 - Alba, tramonto, notte e luna seguono l'ora e il luogo
 - Alberi, prati e neve cambiano con la stagione
 - Pioggia, neve, nebbia, nuvole e temporali seguono il meteo reale
@@ -23,6 +23,8 @@ Sfondo animato per Android che segue le stagioni, il sole e il meteo reale del l
 ![Spazio di giorno e di notte, Colline, Giappone e Villaggio](img/sfondi.jpg)
 
 ![Deserto di giorno e di notte, Cascata d'estate e con la neve](img/deserto-cascata.jpg)
+
+![Draghi in primavera, d'estate, di notte e con la neve](img/draghi.jpg)
 
 ![La Terra di notte con le luci delle città, e con un temporale](img/spazio.jpg)
 

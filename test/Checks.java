@@ -169,6 +169,10 @@ public class Checks {
     org.robolectric.shadows.ShadowLooper.idleMainLooper(5, java.util.concurrent.TimeUnit.SECONDS); assertEquals("Sfondo attivo", ((android.widget.TextView) f.get(0)).getText().toString());
     n.invoke(null, -1); assertEquals(0, StagioniService.active()); act.finish();
   }
+  @Test public void riquadriVisibili() throws Exception { // ogni sfondo ha un riquadro intero, anche quando sono dispari
+    Activity act = Robolectric.buildActivity(MainActivity.class).setup(new android.os.Bundle()).get(); View v = act.getWindow().getDecorView(); v.measure(View.MeasureSpec.makeMeasureSpec(720, 1<<30), View.MeasureSpec.makeMeasureSpec(1560, 1<<30)); v.layout(0, 0, 720, 1560);
+    java.lang.reflect.Field f = MainActivity.class.getDeclaredField("pick"); f.setAccessible(true); View[] k = (View[]) f.get(act); assertEquals(Land.NAMES.length, k.length); for (int i = 0; i < k.length; i++) { assertTrue(Land.NAMES[i] + " " + k[i].getHeight(), k[i].getHeight() > 100); assertEquals(k[0].getWidth(), k[i].getWidth(), 1); } act.finish();
+  }
   static String CASES = System.getProperty("ui", "");
   @Test public void schermate() throws Exception {
     android.content.Context c = RuntimeEnvironment.getApplication();

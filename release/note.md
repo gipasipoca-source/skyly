@@ -1,6 +1,5 @@
 ## Novità
-- Cascata rifatta: tre balzi d'acqua, rocce più nitide, vapore ai piedi e un pescatore seduto sulla riva. Con la pioggia apre l'ombrellone, di notte accende la lanterna.
-- Deserto: tende, falò e carovana non si sovrappongono più.
+- Nuovo sfondo Draghi, un mondo da videogioco: isole sospese, castello, portale magico, gemme che brillano e un draghetto che vola e ogni tanto soffia una fiammella.
 
 ## Installazione
-Se hai già la 1.5.0 o successiva, l'aggiornamento arriva nell'app. Altrimenti scarica Skyly-1.6.1.apk qui sotto e installalo. Serve Android 8 o successivo.
+Se hai già la 1.5.0 o successiva, l'aggiornamento arriva nell'app. Altrimenti scarica Skyly-1.7.0.apk qui sotto e installalo. Serve Android 8 o successivo.

@@ -6,8 +6,8 @@ import java.util.Random;
 /** Il paesaggio di un certo giorno dell'anno, disegnato una volta sola in colori "a mezzogiorno".
  *  Luce, foschia e notte vengono applicate dopo, a ogni fotogramma, da Scene. */
 final class Land {
-    static final int VALLE = 0, MARE = 1, CITTA = 2, LAGO = 3, SPAZIO = 4, COLLINE = 5, GIAPPONE = 6, VILLAGGIO = 7, DESERTO = 8, CASCATA = 9;
-    static final String[] NAMES = {"Valle", "Mare", "Città", "Lago", "Spazio", "Colline", "Giappone", "Villaggio", "Deserto", "Cascata"};
+    static final int VALLE = 0, MARE = 1, CITTA = 2, LAGO = 3, SPAZIO = 4, COLLINE = 5, GIAPPONE = 6, VILLAGGIO = 7, DESERTO = 8, CASCATA = 9, DRAGHI = 10;
+    static final String[] NAMES = {"Valle", "Mare", "Città", "Lago", "Spazio", "Colline", "Giappone", "Villaggio", "Deserto", "Cascata", "Draghi"};
     final int kind, w, h, lw, day, snowStep;
     final Bitmap[] layer = new Bitmap[4];
     final float[] top = new float[4];
@@ -19,6 +19,7 @@ final class Land {
     final java.util.ArrayList<float[]> lights = new java.util.ArrayList<>(); // x0,y0,x1,y1,piano,raggio alone,soglia
     Space space; String key = "";           // solo per lo spazio
     float[] fire, falls;                    // fuoco del campo (piano 2); cascata: x, y del bordo, y del laghetto, mezza larghezza in basso
+    float[] portal; float[][] gems; Bitmap[] isles; // draghi: portale (x, base, altezza), gemme (x, y, misura), isole sospese
     float[] smoke;                          // x, y, scala sul piano 2
     static final float FARO = .335f; // posizione del faro, frazione della larghezza
     static float horizon(int kind) { return kind == MARE ? .60f : kind == CITTA ? .55f : .50f; }
@@ -84,6 +85,7 @@ final class Land {
         else if (kind == VILLAGGIO) { mountains(0, .30f, .72f, 2); Places.alps(this); leafDensity = 0; }
         else if (kind == DESERTO) { Desert.build(this); leafDensity = 0; }
         else if (kind == CASCATA) { Falls.build(this); waterY = Falls.BASE * h; waterAfter = 2; }
+        else if (kind == DRAGHI) Dragons.build(this);
         else { mountains(0, .37f, .70f, 2); mountains(1, .52f, .78f, 2); forest(); if (kind == LAGO) { waterY = .715f * h; waterAfter = 2; } }
         meadow(); tree();
     }
@@ -127,6 +129,7 @@ final class Land {
         }
         if (kind == DESERTO) return Desert.ridge(i, x);
         if (kind == CASCATA) return Falls.ridge(i, x);
+        if (kind == DRAGHI) return Dragons.ridge(i, x);
         if (i == 0) {
             float n = 0, a = .5f, f = 2.3f;
             for (int k = 0; k < 6; k++) { n += a * (1 - Math.abs(2 * noise(x * f + k * 7.3f + 3.4f, 1.5f) - 1)); a *= .47f; f *= 2.1f; }
@@ -149,6 +152,7 @@ final class Land {
         if (kind == COLLINE) { rock = lerpColor(0xff7f9a80, grass, .30f); low = lerpColor(0xff7d9470, grass, .45f); }
         if (kind == GIAPPONE) { if (i == 0) { rock = 0xff66789a; low = 0xff7488a0; } else { rock = lerpColor(0xff5c7f62, grass, .25f); low = lerpColor(0xff4a6d4c, grass, .25f); } }
         if (kind == DESERTO) { rock = 0xffb5694c; low = 0xffd59a6c; }
+        if (kind == DRAGHI) { rock = 0xff8d7cc4; low = lerpColor(0xff6fa79a, grass, .25f); }
         float sc = 3.2f / U;
         for (int x = 0; x < bw; x++) {
             float fx = x * q, r = ridge(i, fx / lw) * h;
@@ -353,7 +357,7 @@ final class Land {
         if (kind == LAGO) pier(c, p);
         p.setShader(new LinearGradient(0, .77f * h, 0, h, mul(g, 1.05f), mul(g, snow > .2f ? .86f : sand ? .80f : .50f), Shader.TileMode.CLAMP));
         c.drawPath(hill(3, h + 2), p); p.setShader(null);
-        float[] tx = {.74f, .80f, .74f, .20f, .5f, .21f, .87f, .77f, .185f, .895f}, ts = {.82f, .60f, .66f, .74f, .7f, .60f, .66f, .72f, .74f, .62f};
+        float[] tx = {.74f, .80f, .74f, .20f, .5f, .21f, .87f, .77f, .185f, .895f, .90f}, ts = {.82f, .60f, .66f, .74f, .7f, .60f, .66f, .72f, .74f, .62f, .54f};
         treeX = lw * tx[kind]; treeY = ridge(3, tx[kind]) * h + h * .022f; treeS = Math.min(U * ts[kind], h * .40f);
         if (kind == CITTA) cityPark(c, p); else if (sand) beach(c, p); else if (kind == COLLINE) Places.bigCypresses(this, c, p); else if (kind == GIAPPONE) Places.lantern(this, c, p); else if (kind == VILLAGGIO) Places.fence(this, c, p); else if (kind == DESERTO) Desert.ground(this, c, p);
         // ombra morbida sotto l'albero
@@ -380,7 +384,7 @@ final class Land {
             for (int a = 0; a < 5; a++) c.drawCircle(x + (float) Math.cos(a * 1.257f) * s, y - s * 3 + (float) Math.sin(a * 1.257f) * s * .8f, s * .72f, p);
             p.setColor(0xffe8b030); c.drawCircle(x, y - s * 3, s * .5f, p);
         }
-        if (kind == CASCATA) Falls.shore(this, c, p);
+        if (kind == CASCATA) Falls.shore(this, c, p); else if (kind == DRAGHI) Dragons.ground(this, c, p);
         // foglie cadute in autunno
         float fall = kind == DESERTO ? 0 : smooth(280, 318, day) * (1 - smooth(345, 366, day)) * (1 - Math.min(1, snow * 1.5f));
         for (int k = 0; k < 520 * fall; k++) {
@@ -398,7 +402,7 @@ final class Land {
         int bw = (int) (treeS * TW), bh = (int) (treeS * TH);
         trunk = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(trunk); c.translate(bw / 2f, bh - treeS * .04f);
-        Random r = new Random(new int[]{23, 52, 88, 41, 1, 52, 41, 6, 6, 52}[kind]);
+        Random r = new Random(new int[]{23, 52, 88, 41, 1, 52, 41, 6, 6, 52, 23}[kind]);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setStrokeCap(Paint.Cap.ROUND);
         float s = treeS;
         if (kind == DESERTO) { leavesFront = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888); Canvas cl = new Canvas(leavesFront); cl.translate(bw / 2f, bh - treeS * .04f); Desert.palm(this, c, cl, p, r, 0, 0, s, true); return; }
