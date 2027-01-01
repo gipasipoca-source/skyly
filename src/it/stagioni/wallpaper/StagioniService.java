@@ -35,7 +35,7 @@ public class StagioniService extends WallpaperService {
             ConditionVariable done = new ConditionVariable(); h.post(() -> { surface = false; Choreographer.getInstance().removeFrameCallback(frame); done.open(); }); done.block(1000);
             super.onSurfaceDestroyed(holder);
         }
-        @Override public void onVisibilityChanged(boolean v) { h.post(() -> { visible = v; if (v) { last = 0; lastWorld = 0; lastLock = 0; boolean k = locked(); if (k && Build.VERSION.SDK_INT >= 27) new Handler(Looper.getMainLooper()).post(this::notifyColorsChanged); scene.calmSky(k); kick(); } else Choreographer.getInstance().removeFrameCallback(frame); }); }
+        @Override public void onVisibilityChanged(boolean v) { h.post(() -> { visible = v; if (v) { scene.wake(); last = 0; lastWorld = 0; lastLock = 0; boolean k = locked(); if (k && Build.VERSION.SDK_INT >= 27) new Handler(Looper.getMainLooper()).post(this::notifyColorsChanged); scene.calmSky(k); kick(); } else Choreographer.getInstance().removeFrameCallback(frame); }); }
         @Override public void onOffsetsChanged(float x, float y, float sx, float sy, int px, int py) { scene.offset = sx > 0 && sx < 1 ? x : .5f; }
         @Override public void onDestroy() { if (counted) { counted = false; count(-1); } h.post(scene::close); thread.quitSafely(); super.onDestroy(); }
 

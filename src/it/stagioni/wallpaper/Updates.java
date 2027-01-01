@@ -71,8 +71,8 @@ final class Updates {
 
     // --- novità: una finestra sola dopo l'aggiornamento, mai alla prima installazione
     static final String[] NEWS = {
-        "Draghi: nel prato ci sono tre pecore che brucano e saltellano. Se il drago si avvicina scappano, di notte dormono.",
-        "Meteo in tempo reale: lo scegli in Dettagli, fra gli intervalli di aggiornamento."};
+        "Draghi: ogni giorno alle 14:00 il drago sfida il re folletto. Chi vince mette il suo volto sugli stendardi per 24 ore.",
+        "Draghi: il drago vola in modo più naturale, sputa fuoco solo contro un nemico e a volte insegue una pecorella prima di ripartire. Al suo fianco c'è una piccola libellula con una scia luminosa."};
     static boolean newsDue(Context c) { PackageInfo i = self(c); return i.firstInstallTime != i.lastUpdateTime && prefs(c).getLong("news", 0) < code(c); }
     static void newsShown(Context c) { prefs(c).edit().putLong("news", code(c)).apply(); }
 }

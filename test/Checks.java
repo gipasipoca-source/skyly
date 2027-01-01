@@ -229,7 +229,7 @@ public class Checks {
   /** Il drago si sposta sempre senza salti: volo, atterraggio, corsa, inseguimento e decollo. */
   @Test public void dragoSenzaSalti() {
     Bitmap b = Bitmap.createBitmap(180, 390, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b);
-    for (int r = 0; r < 2; r++) { Scene.rare = r; Scene s = new Scene(true); s.kind = Land.DRAGHI; s.resize(180, 390); float x = 0, y = 0, worst = 0; int at = 0; for (int i = 0; i < 1000; i++) { s.draw(c, .1f); float d = (float) Math.hypot(s.dgX - x, s.dgY - y); if (i > 2 && d > worst) { worst = d; at = i; } x = s.dgX; y = s.dgY; } s.close(); System.out.println("passo massimo " + worst / 180 + " a " + at * .1f); assertTrue("salto di " + worst + " a " + at * .1f, worst < 180 * .065f); } Scene.rare = .15;
+    for (int r = 0; r < 3; r++) { Scene.rare = r == 1 ? 1 : 0; Scene.herd = r == 2 ? 1 : 0; Scene s = new Scene(true); s.kind = Land.DRAGHI; s.resize(180, 390); s.astro.sunElev = 40; float x = 0, y = 0, worst = 0; int at = 0; for (int i = 0; i < 1000; i++) { s.draw(c, .1f); float d = (float) Math.hypot(s.dgX - x, s.dgY - y); if (i > 2 && d > worst) { worst = d; at = i; } x = s.dgX; y = s.dgY; } s.close(); System.out.println("passo massimo " + worst / 180 + " a " + at * .1f); assertTrue("salto di " + worst + " a " + at * .1f, worst < 180 * .065f); } Scene.rare = .15; Scene.herd = .5;
   }
   /** Le pecore saltellano senza uscire dal prato, scappano dal drago e di notte stanno quasi ferme. */
   @Test public void pecore() {
@@ -256,5 +256,26 @@ public class Checks {
     android.content.Context c = RuntimeEnvironment.getApplication(); long now = System.currentTimeMillis(); String cur = "{\"interval\":900,\"weather_code\":0,\"precipitation\":0,\"cloud_cover\":0}"; Weather.setPlace(c, new Weather.Place("Milano", 45.46, 9.19)); long at = now - 20000;
     Weather.prefs(c).edit().putInt("every", Weather.LIVE).putString("wx", "{\"skyly144\":1,\"hourly\":{},\"current\":" + cur + ",\"est\":" + cur + "}").putLong("wxAt", at - 6 * 60000).commit(); Assume.assumeFalse("appena cambiato quarto d'ora", Weather.due(c, now));
     java.util.concurrent.CountDownLatch l = new java.util.concurrent.CountDownLatch(1); Weather.refreshIfNeeded(c, l::countDown); assertTrue(l.await(30, java.util.concurrent.TimeUnit.SECONDS)); String j = Weather.prefs(c).getString("wx", ""); System.out.println("STAZIONE " + j); Assume.assumeTrue("rete", Weather.prefs(c).getLong("stAt", 0) > 0); assertTrue(j.contains("station")); assertEquals(at - 6 * 60000, Weather.updatedAt(c)); assertFalse(Weather.lookDue(c, System.currentTimeMillis())); Weather.prefs(c).edit().clear().commit();
+  }
+  /** La libellula resta sempre al fianco del drago: in volo, in corsa e durante la sfida. */
+  @Test public void libellula() {
+    Bitmap b = Bitmap.createBitmap(180, 390, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); Scene.herd = 1; Scene.rare = 0; Scene s = new Scene(true); s.kind = Land.DRAGHI; s.resize(180, 390); s.astro.sunElev = 40; float worst = 0; for (int i = 0; i < 900; i++) { s.draw(c, .1f); if (i > 3) worst = Math.max(worst, (float) Math.hypot(s.bugX - s.dgX, s.bugY - s.dgY)); } s.close(); Scene.herd = .5; Scene.rare = .15; System.out.println("libellula lontana al massimo " + worst / 180); assertTrue("" + worst, worst < 180 * .17f);
+  }
+  /** La sfida: il drago scende entro pochi secondi, e gli stendardi cambiano solo alla fine, col volto di chi vince. */
+  @Test public void sfida() {
+    Bitmap b = Bitmap.createBitmap(180, 390, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); int had = Scene.hoard;
+    for (int win = 0; win < 2; win++) { Scene s = new Scene(true); s.kind = Land.DRAGHI; s.resize(180, 390); s.flagDrake = win == 0; for (int i = 0; i < 120; i++) s.draw(c, .1f); s.duelWin = win == 1; s.duelDay = 50 + win; Scene.fought = -1; s.wanted = true; int start = -1, told = -1; float x = s.dgX, y = s.dgY;
+      for (int i = 0; i < 700 && told < 0; i++) { s.draw(c, .1f); assertTrue("salto a " + i, Math.hypot(s.dgX - x, s.dgY - y) < 180 * .065f); x = s.dgX; y = s.dgY; if (s.duel && start < 0) start = i; if (Scene.fought < 0) assertEquals(win == 0 ? 1f : 0f, s.flag, .0001f); else if (Math.abs(s.flag - win) < .001f) told = i; }
+      assertTrue("parte " + start, start >= 0 && start < 220); assertTrue("finisce " + told, told > start + 200 && told < start + 320); assertEquals(50 + win, Scene.fought); s.close(); }
+    assertEquals(had, Scene.hoard); Scene.fought = -1;
+  }
+  /** Le 14:00 del telefono: una sfida al giorno, a caso, e 24 ore di stendardo; chi riaccende dopo le 15 trova il risultato. */
+  @Test public void alleDue() {
+    android.content.Context c = RuntimeEnvironment.getApplication(); TimeZone z = TimeZone.getDefault(); TimeZone.setDefault(TimeZone.getTimeZone("Europe/Rome")); Scene.fought = -1; Scene s = new Scene(true); long h = World.HOUR, two = 1798808400000L; // 1 gennaio 2027, 14:00 a Roma
+    Weather.prefs(c).edit().clear().putLong("duelSalt", 7).putLong("duelSince", World.duelDay(two) - 1).commit(); World.duel(c, s, two - 60000); assertFalse(s.wanted); assertFalse(s.flagDrake); World.duel(c, s, two); assertTrue(s.wanted); assertFalse(s.flagDrake); long d = s.duelDay; boolean w = s.duelWin; assertEquals(World.drakeWins(d, 7), w);
+    World.duel(c, s, two + h - 1); assertTrue(s.wanted); World.duel(c, s, two + h); assertFalse(s.wanted); assertEquals(w, s.flagDrake); // dopo le 15 solo il risultato
+    Scene.fought = d; World.duel(c, s, two + 60000); assertFalse(s.wanted); assertEquals(w, s.flagDrake); World.duel(c, s, two + 24 * h - 1); assertEquals(w, s.flagDrake); assertFalse(s.wanted); World.duel(c, s, two + 24 * h); assertTrue(s.wanted); assertEquals(w, s.flagDrake); assertEquals(d + 1, s.duelDay);
+    int n = 0; for (int i = 0; i < 2000; i++) if (World.drakeWins(d + i, 123456789L)) n++; System.out.println("vittorie del drago " + n + " su 2000"); assertTrue(n > 900 && n < 1100);
+    Weather.prefs(c).edit().clear().commit(); Scene.fought = -1; World.duel(c, s, two + 6 * h); assertFalse(s.flagDrake); assertFalse(s.wanted); Weather.prefs(c).edit().clear().commit(); TimeZone.setDefault(z); s.close();
   }
 }

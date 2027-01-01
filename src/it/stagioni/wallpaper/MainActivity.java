@@ -27,7 +27,7 @@ public class MainActivity extends Activity {
     private Look look; private float dp; private int tab, insetTop, insetBottom, headMax;
     private Preview preview; private FrameLayout root, full; private ScrollView scroll; private final LinearLayout[] page = new LinearLayout[TABS.length]; private final FrameLayout[] slot = new FrameLayout[2];
     private FrameLayout header; private TextView big, small; private LinearLayout nav; private final LinearLayout[] navItem = new LinearLayout[TABS.length];
-    private final View[] pick = new View[Land.NAMES.length]; private Button apply;
+    private LinearLayout duelCard; private final View[] pick = new View[Land.NAMES.length]; private Button apply;
     private TextView vPlace, vTime; private UpdateUi updates;
 
     /** Con 120 fotogrammi anche l'anteprima chiede lo schermo a 120 Hz. */
@@ -133,6 +133,7 @@ public class MainActivity extends Activity {
         label(c, "Stagione"); seg(c, new String[]{"Oggi", "Primavera", "Estate", "Autunno", "Inverno"}, 3, 0, i -> { world.tryDay = i == 0 ? null : new Integer[]{105, 195, 297, 15}[i - 1]; refresh(); });
         label(c, "Meteo"); seg(c, new String[]{"Reale", "Sereno", "Nuvole", "Pioggia", "Temporale", "Neve", "Nebbia"}, 3, 0, i -> { world.tryCode = i == 0 ? null : new Integer[]{0, 2, 63, 95, 73, 45}[i - 1]; refresh(); });
         label(c, "Ora"); seg(c, new String[]{"Reale", "Giorno", "Tramonto", "Notte"}, 4, 0, i -> { world.tryElev = i == 0 ? null : new Double[]{35., 1.5, -30.}[i - 1]; refresh(); });
+        duelCard = card(p); note(duelCard, "Ogni giorno alle 14:00 il drago sfida il re folletto. Vince uno dei due, a caso, e il suo volto resta sugli stendardi per 24 ore. Se alle 14:00 lo schermo è spento, la sfida parte alla prima accensione entro le 15:00."); add(duelCard, button("Guarda una sfida di prova", 1, v -> { preview.scene.tryDuel(); scroll.smoothScrollTo(0, 0); }), 12);
     }
 
     private void dettagli(LinearLayout p) {
@@ -172,7 +173,7 @@ public class MainActivity extends Activity {
     private void refresh() {
         if (isDestroyed()) return;
         World w = tab == 1 ? world : new World(); // le prove valgono solo nella loro scheda
-        w.apply(this, preview.scene); preview.invalidate();
+        w.apply(this, preview.scene); preview.invalidate(); duelCard.setVisibility(World.kind(this) == Land.DRAGHI ? View.VISIBLE : View.GONE);
         Weather.Place p = Weather.place(this); long at = Weather.checkedAt(this);
         vPlace.setText(p == null ? "in cerca…" : p.name); vTime.setText(at == 0 ? "in attesa…" : android.text.format.DateUtils.isToday(at) ? DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(at)) : DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(at)));
         boolean home = active(WallpaperManager.FLAG_SYSTEM), on = home || active(WallpaperManager.FLAG_LOCK); apply.setText(applyText(home, on)); apply.setTextColor(on ? look.ok : look.onAccent); apply.setBackground(ripple(on ? look.okSoft : look.accent, 26));
