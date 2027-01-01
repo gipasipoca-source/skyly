@@ -12,7 +12,7 @@ public class Shots {
   @Test public void shots() throws Exception {
     int K = Integer.getInteger("kind", 0); String only = System.getProperty("only", ""); int w = Integer.getInteger("w", 720), h = Integer.getInteger("h", 1560);
     for (Object[] o : ALL) { if (!only.isEmpty() && !(","+only+",").contains(","+o[0]+",")) continue;
-      long t0 = System.nanoTime(); Scene s = new Scene(true); s.resize(w, h); s.kind = K; s.day = Integer.getInteger("day", (Integer) o[1]);
+      long t0 = System.nanoTime(); Scene s = new Scene(true); s.resize(w, h); s.kind = K; s.clock = 1798761600000L; while (Scene.around(K, s.clock) == Boolean.getBoolean("solo")) s.clock += 3600000L; s.day = Integer.getInteger("day", (Integer) o[1]);
       Astro a = new Astro(); a.sunElev = (Double) o[2]; a.moonElev = (Double) o[3]; a.moonPhase = (Double) o[4]; a.sunX = a.sunElev < 5 ? .2 : .3; a.moonX = .3; s.astro = a; Space.res = RuntimeEnvironment.getApplication().getResources(); Space.View v = new Space.View(); v.day = s.day; v.subLat = 23.44 * Math.sin((s.day - 80) / 365.0 * 6.2832); v.subLon = v.lon + (a.sunElev < -10 ? -150 : a.sunElev < 5 ? -84 : -28);
       Sky k = Sky.fromCode((Integer) o[5]); k.ground = (Float) o[6]; k.temp = (Float) o[7]; s.sky = k; if (Boolean.getBoolean("lock")) s.calmSky(true); v.sky = k; s.space = v;
       Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b);
