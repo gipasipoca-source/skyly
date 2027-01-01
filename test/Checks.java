@@ -266,7 +266,7 @@ public class Checks {
     Bitmap b = Bitmap.createBitmap(180, 390, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); int had = Scene.hoard;
     for (int win = 0; win < 2; win++) { Scene s = new Scene(true); s.kind = Land.DRAGHI; s.resize(180, 390); s.flagDrake = win == 0; for (int i = 0; i < 120; i++) s.draw(c, .1f); s.duelWin = win == 1; s.duelDay = 50 + win; Scene.fought = -1; s.wanted = true; int start = -1, told = -1; float x = s.dgX, y = s.dgY;
       for (int i = 0; i < 700 && told < 0; i++) { s.draw(c, .1f); assertTrue("salto a " + i, Math.hypot(s.dgX - x, s.dgY - y) < 180 * .065f); x = s.dgX; y = s.dgY; if (s.duel && start < 0) start = i; if (Scene.fought < 0) assertEquals(win == 0 ? 1f : 0f, s.flag, .0001f); else if (Math.abs(s.flag - win) < .001f) told = i; }
-      assertTrue("parte " + start, start >= 0 && start < 220); assertTrue("finisce " + told, told > start + 200 && told < start + 320); assertEquals(50 + win, Scene.fought); s.close(); }
+      assertTrue("parte " + start, start >= 0 && start < 220); assertTrue("finisce " + told, told > start + 300 && told < start + 420); assertEquals(50 + win, Scene.fought); s.close(); }
     assertEquals(had, Scene.hoard); Scene.fought = -1;
   }
   /** Le 14:00 del telefono: una sfida al giorno, a caso, e 24 ore di stendardo; chi riaccende dopo le 15 trova il risultato. */
