@@ -1,6 +1,6 @@
 ## Novità
-- Nuovo sfondo Deserto: dune, oasi con palme e tende, fuoco acceso la notte e una carovana di cammelli. In primavera il deserto fiorisce.
-- Nuovo sfondo Cascata: l'acqua si muove davvero, è più piena quando piove e rallenta col gelo. Con il sole si vede l'arcobaleno.
+- Cascata rifatta: tre balzi d'acqua, rocce più nitide, vapore ai piedi e un pescatore seduto sulla riva. Con la pioggia apre l'ombrellone, di notte accende la lanterna.
+- Deserto: tende, falò e carovana non si sovrappongono più.
 
 ## Installazione
-Se hai già la 1.5.0 o successiva, l'aggiornamento arriva nell'app. Altrimenti scarica Skyly-1.6.0.apk qui sotto e installalo. Serve Android 8 o successivo.
+Se hai già la 1.5.0 o successiva, l'aggiornamento arriva nell'app. Altrimenti scarica Skyly-1.6.1.apk qui sotto e installalo. Serve Android 8 o successivo.
