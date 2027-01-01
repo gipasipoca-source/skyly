@@ -59,8 +59,21 @@ final class World {
     /** Il tesoro dello scrigno di Draghi resta anche quando lo sfondo riparte. */
     private static int saved = -1;
     private static synchronized void treasure(Context c) { if (saved < 0) { saved = Weather.prefs(c).getInt("hoard", 0); Scene.hoard += saved; } if (Scene.hoard != saved) { saved = Scene.hoard; Weather.prefs(c).edit().putInt("hoard", saved).apply(); } }
+    /** Ogni giorno alle 14, ora del telefono, il drago sfida il re folletto. Vince uno a caso e il suo volto resta sugli stendardi fino alle 14 del giorno dopo. */
+    static final long HOUR = 3600_000L, DAY = 24 * HOUR;
+    private static long since14(long now) { return Math.floorMod(now + java.util.TimeZone.getDefault().getOffset(now) - 14 * HOUR, DAY); }
+    static long duelDay(long now) { return Math.floorDiv(now + java.util.TimeZone.getDefault().getOffset(now) - 14 * HOUR, DAY); }
+    static boolean drakeWins(long day, long salt) { long n = day * 0x9E3779B97F4A7C15L ^ salt; n = (n ^ (n >>> 30)) * 0xBF58476D1CE4E5B9L; n = (n ^ (n >>> 27)) * 0x94D049BB133111EBL; return ((n ^ (n >>> 31)) & 1) == 0; }
+    /** Se alle 14 lo schermo è spento, la sfida si vede alla prima accensione entro le 15; dopo, resta solo il risultato. */
+    static synchronized void duel(Context c, Scene s, long now) {
+        android.content.SharedPreferences p = Weather.prefs(c); long d = duelDay(now); boolean hour = since14(now) < HOUR;
+        if (!p.contains("duelSalt")) p.edit().putLong("duelSalt", new java.util.Random().nextLong()).putLong("duelSince", hour ? d - 1 : d).apply(); // il primo giorno gli stendardi sono ancora quelli del re
+        long salt = p.getLong("duelSalt", 0), first = p.getLong("duelSince", d), done = p.getLong("duelDone", -1); if (Scene.fought > done) { done = Scene.fought; p.edit().putLong("duelDone", done).apply(); }
+        boolean due = hour && d > first && done < d; long shown = due ? d - 1 : d; s.flagDrake = shown > first && drakeWins(shown, salt); if (s.trial) return;
+        s.wanted = due && !s.duel; s.duelDay = d; if (!s.duel) s.duelWin = drakeWins(d, salt);
+    }
     void apply(Context c, Scene s) { treasure(c);
-        long now = System.currentTimeMillis(); Weather.Place p = Weather.placeOrGuess(c);
+        long now = System.currentTimeMillis(); duel(c, s, now); Weather.Place p = Weather.placeOrGuess(c);
         Astro a = Astro.at(now, p.lat, p.lon);
         if (tryElev != null) { boolean night = tryElev < -10; a.sunElev = tryElev; a.sunX = tryElev < 5 ? .18 : .35; a.moonElev = night ? 38 : -20; a.moonX = .3; a.moonPhase = .4; }
         Sky k = tryCode == null ? Weather.current(c, now) : Sky.fromCode(tryCode);
