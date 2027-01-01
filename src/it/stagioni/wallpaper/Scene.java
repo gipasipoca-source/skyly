@@ -345,7 +345,7 @@ final class Scene {
             if (i == 2 && l.falls != null) cascade(c, l, alpha, li, hor, x);
             if (i == 2 && l.fire != null) { if (elev > -7 && !s.storm) caravan(c, l, alpha, li, hor, x); if (dim > .05f && rain < .3f) campfire(c, l.fire[0] + x, l.fire[1], dim * alpha * (1 - rain * 3.3f)); }
             if (i == 3 && l.kind == Land.CASCATA && guest > .01f && l == land) angler(c, l, alpha * guest, li, hor, x, x0 + px * par[2], dim, dayl);
-            if (l.isles != null) { if (i == 0) isles(c, l, alpha, li, hor, px, dim, s); if (i == 2) portal(c, l, alpha, x, dim); if (i == 2) loot(c, alpha, li, hor, px * .08f, dim, s.storm); if ((i == 1 || i == 2) && !s.storm) dragon(c, alpha, li, hor, px * .08f, i == 2); double cy = (t + 10) % (FLY + STAY); if (i == 2 && orb && !s.storm && passing(cy)) heist(c, alpha, li, hor, px * .08f, dim, cy - FLY, cy, LOOT[drawn % 2 * 2 + 1]); if (i == 3) { gems(c, l, alpha, li, x, dim); chest(c, l, alpha, li, hor, x, dim, s.storm); } }
+            if (l.isles != null) { if (i == 0) isles(c, l, alpha, li, hor, px, dim, s); if (i == 2) portal(c, l, alpha, x, dim); if (i == 2) flock(c, alpha, li, hor, px * .08f, s.storm); if (i == 2) loot(c, alpha, li, hor, px * .08f, dim, s.storm); if ((i == 1 || i == 2) && !s.storm) dragon(c, alpha, li, hor, px * .08f, i == 2); double cy = (t + 10) % (FLY + STAY); if (i == 2 && orb && !s.storm && passing(cy)) heist(c, alpha, li, hor, px * .08f, dim, cy - FLY, cy, LOOT[drawn % 2 * 2 + 1]); if (i == 3) { gems(c, l, alpha, li, x, dim); chest(c, l, alpha, li, hor, x, dim, s.storm); } }
             if (i == 1 && l.kind == Land.MARE && !s.storm && wind < .9f && fog < .5f) boat(c, alpha, li, l.waterY + h * .052f, dayl);
             if (i == l.waterAfter) water(c, l, alpha, li, hor, mid, x0, px, par, hz, wet, a, clear, dayl);
             if (fog > .02f && i < 3 && puffs != null) mist(c, i, hor, alpha);
@@ -497,6 +497,32 @@ final class Scene {
         float hp = s * (.07f + .17f * full), a = s * .46f; Path q = new Path(); q.moveTo(x - a, y + s * .05f); q.cubicTo(x - a * .8f, y - hp * 1.3f, x + a * .8f, y - hp * 1.3f, x + a, y + s * .05f); q.close(); p.setColor(alpha(tint(0xffc98f22, lt), al)); c.drawPath(q, p);
         for (int k = 0; k < 26; k++) { float[] r = rnd[k + 5]; float u = r[0] * 2 - 1, top = hp * .95f * (1 - u * u), v = top * (.15f + .85f * r[1]), m = s * .034f; p.setColor(alpha(tint(0xff9a6a14, lt), al)); rf.set(x + u * a * .92f - m, y - v - m * .5f, x + u * a * .92f + m, y - v + m * .8f); c.drawOval(rf, p); p.setColor(alpha(tint(k % 3 == 0 ? 0xffffe28a : 0xfff0bd3c, lt), al)); rf.offset(0, -m * .25f); c.drawOval(rf, p); }
         int n = Math.min(13, (hoard + 1) / 2); for (int k = 0; k < n; k++) { float u = ((k * 7) % 13 - 6) / 7f, top = hp * .95f * (1 - u * u), z = s * .050f; gem(c, new float[]{x + u * a, y - top * (.55f + .45f * rnd[k][2]) + z * 1.5f, z}, k, al, lt, 0, dim * .4f); }
+    }
+    /** Le pecore: brucano e saltellano nel prato, ognuna nella sua fila dietro al drago; se lui arriva vicino scappano, di notte dormono. */
+    final class Sheep {
+        final Drake body = new Drake(); final int kind; final float y; float x, z, yaw = -.6f, face = -.6f, graze, v, f = 1, squash; private double wait, drawn = -1; private int hops; private float q = 1, high, len; private boolean scared; private float calmFor; int jumps; private boolean first = true;
+        Sheep(int kind, float x, float y) { this.kind = kind; this.x = x; this.y = y; wait = .6 + kind * 1.1; }
+        void step(float dt, float danger, boolean calm) {
+            boolean near = Math.abs(danger - x) < .135f; if (calm && first) wait = 15 + Math.random() * 60; first = false;
+            calmFor = near && hops == 0 ? calmFor + dt : 0; if (near && f >= 1 && (!scared || calmFor > .7f && Math.abs(danger - x) < .11f)) { scared = true; calmFor = 0; hops = 3; wait = .06 * kind; float away = x > danger ? 1 : -1; if (x + away * .12f > EAST || x + away * .12f < WEST) away = -away; v = away; }
+            if (!near && hops == 0) scared = false;
+            if (f < 1) { f = Math.min(1, f + dt / len); x = Math.max(WEST, Math.min(EAST, x + v * dt)); z = high * 4 * f * (1 - f); if (f >= 1) { z = 0; squash = 1; hops--; wait = hops > 0 ? .10 : (calm ? 40 : 2) + Math.random() * (calm ? 60 : 5); if (hops == 0) face = Math.random() < .5 ? -.75f : -2.4f; } }
+            else if ((wait -= dt) <= 0) {
+                if (hops == 0) { hops = 2 + (int) (Math.random() * 4); v = Math.random() < .5 ? -1 : 1; for (int k = 0; k < 2; k++) { float to = x + v * .034f * hops; boolean ok = to > WEST && to < EAST; for (Sheep o : sheep) if (o != this && Math.abs(o.x - to) < .065f) ok = false; if (ok) break; v = -v; } if (x + v * .034f * hops < WEST || x + v * .034f * hops > EAST) v = -v; }
+                v = Math.signum(v) * (scared ? .125f : .075f); face = v > 0 ? -.30f : -2.84f; if (Math.abs(face - yaw) < .5f && graze < .2f) { f = 0; jumps++; len = scared ? .34f : .44f; high = (scared ? .030f : .024f) * (.85f + .3f * (float) Math.random()); }
+            }
+            yaw += Math.max(-7 * dt, Math.min(7 * dt, face - yaw)); squash = Math.max(0, squash - dt * 6); boolean eat = f >= 1 && hops == 0 && !near && wait > 1; graze += Math.max(-3.5f * dt, Math.min(1.6f * dt, (eat ? 1 : 0) - graze));
+        }
+        void draw(Canvas c, float al, int li, int hor, float dx, boolean sleepy) {
+            float k = U * .066f * (.72f + .28f * Land.smooth(.755f, .80f, y)), X = w * .5f + dx + U * x, Y = h * y, up = U * z, sh = .30f * (1 - 7 * z); p.setStyle(Paint.Style.FILL); p.setColor(alpha(0x101808, .30f * (1 - 9 * z) * al)); rf.set(X - k * sh, Y - k * .06f, X + k * sh, Y + k * .07f); c.drawOval(rf, p);
+            double gap = f < 1 || Math.abs(face - yaw) > .01f ? .030 : .066; if (body.bmp == null || Math.abs(t - drawn) >= gap) { drawn = t; q = Math.min(fast ? 75 : 110, k * 1.2f); float air = f < 1 ? Math.min(1, 6 * f * (1 - f)) : 0; body.sheep(q, (float) Math.cos(yaw), (float) Math.sin(yaw), kind, graze, air, f < 1 ? .30f * (1 - 2 * f) : 0, sleepy && f >= 1, t, tint(0xffffffff, Land.lerpColor(li, 0xffffff, .10f)), hor, .06f + fog * .35f); }
+            float g = k / q, sy = 1 - .14f * squash + (f < 1 ? .05f : 0), sx = 1 + .10f * squash, top = (Drake.UP + .47f) * k * sy; p.setAlpha(Land.clamp((int) (al * 255))); p.setFilterBitmap(true); rf.set(X - Drake.L * k * sx, Y - up - top, X + (body.bmp.getWidth() * g - Drake.L * k) * sx, Y - up - top + body.bmp.getHeight() * g * sy); c.drawBitmap(body.bmp, null, rf, p); p.setAlpha(255);
+        }
+    }
+    private static final float WEST = -.165f, EAST = .245f; final Sheep[] sheep = {new Sheep(0, .085f, .762f), new Sheep(1, .205f, .771f), new Sheep(2, -.045f, .779f)}; private double flockT = -1;
+    private void flock(Canvas c, float al, int li, int hor, float dx, boolean storm) {
+        float dt = flockT < 0 ? 0 : (float) Math.max(0, Math.min(.1, t - flockT)); flockT = t; double cy = (t + 10) % (FLY + STAY); boolean near = !storm && (cy > FLY - .9 || cy < .5), night = elev < -6; float danger = near ? (dgX - w * .5f - dx) / U : 99;
+        for (Sheep s : sheep) { if (dt > 0) s.step(dt, danger, night || storm); s.draw(c, al, li, hor, dx, night); }
     }
     private void loot(Canvas c, float al, int li, int hor, float dx, float dim, boolean storm) {
         double turn = (t + 10) / (FLY + STAY), cy = (t + 10) % (FLY + STAY); int n = (int) turn; if (n != drawn) { drawn = n; orb = Math.random() < rare; } int lt = Land.lerpColor(li, 0xffffff, .25f + .25f * dim);
