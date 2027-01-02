@@ -4,7 +4,7 @@ import android.graphics.Bitmap;
 
 /** Il drago: un modellino 3D disegnato punto per punto, con profondità, scaglie e luce del sole. Disegno originale. */
 final class Drake {
-    static final float L = 1.55f, UP = 1.25f, DOWN = .75f; // spazio attorno al corpo, in unità del drago
+    static final float L = 1.72f, UP = 1.25f, DOWN = .75f; // spazio attorno al corpo, in unità del drago
     private static final int SKIN = 0, BELLY = 1, HORN = 2, EYE = 3, WING = 4, SPINE = 5, RED = 6, CLOTH = 7, GOLD = 8, INK = 9, WOOL = 10, GREY = 11, FACE = 12, CAPE = 13, IRON = 14, GEM = 15;
     private static final float[][] COL = {{.400f, .205f, .660f}, {.930f, .860f, .830f}, {.800f, .740f, .620f}, {.95f, .95f, .92f}, {.110f, .540f, .560f}, {.100f, .480f, .520f}, {.80f, .22f, .17f}, {.17f, .20f, .44f}, {.90f, .68f, .22f}, {.12f, .05f, .10f}, {.90f, .86f, .78f}, {.50f, .44f, .54f}, {.27f, .19f, .24f}, {.46f, .07f, .22f}, {.56f, .60f, .70f}, {.25f, .74f, .98f}};
     Bitmap bmp; private Bitmap other; private int[] last = {0, 0, -1, -1}, lastOther = {0, 0, -1, -1}; float q; // due tele a turno: una si può ancora star mostrando
@@ -72,13 +72,14 @@ final class Drake {
     /** yaw: direzione; flap: battito da -1 a 1; rest: 0 in volo, 1 a terra; t: secondi. Torna la bocca sullo schermo, rispetto al corpo. */
     void draw(float s, float yawC, float yawN, float flap, float rest, double t, int light, int haze, float mist, float alpha) {
         size(s); crouch = Math.max(0, dip); C = yawC; N = yawN; blink = t % 4.3 < .15; float br = (float) Math.sin(t * 1.7) * .005f, tl = rest * (1 - .75f * run), nod = rest * .02f * (float) Math.sin(t * .8) + (1 - rest) * flap * -.012f;
-        float[][] tail = new float[8][]; float[] ta = {-.26f, -.40f, -.55f, -.71f, -.87f, -1.02f, -1.15f, -1.26f}, tr = {.135f, .098f, .073f, .055f, .041f, .030f, .021f, .012f}; for (int k = 0; k < 8; k++) { float f = k / 7f; tail[k] = v(ta[k] * (1 - .10f * rest * f), .02f - (.10f + .25f * tl) * (float) Math.sin(f * 2.5) + (.04f + .19f * tl) * f * f + .05f * f * (float) Math.sin(t * 2.2 - f * 3) + .14f * f * f * dip, (.06f + .16f * tl) * f * f + (.10f + .04f * tl) * f * (float) Math.sin(t * 1.3 - f * 2.8), tr[k]); } tube(SKIN, .03f, tail);
-        float[] e = tail[7], d = tail[6]; float dx = e[0] - d[0], dy = e[1] - d[1]; for (int k = -1; k <= 1; k += 2) { float[] r = v(d[0], d[1], d[2], k), a = v(e[0] + dx * .2f, e[1] + .095f * k + dy, e[2], k), b = v(e[0] + dx * 1.3f, e[1] + dy * 1.3f, e[2], k); tri(r, a, b, 0, 1, .2f); tri(v(d[0], d[1], d[2] + .002f, -k), a, b, 0, 1, .2f); }
+        float[][] tail = new float[8][]; float[] ta = {-.26f, -.40f, -.55f, -.71f, -.87f, -1.02f, -1.15f, -1.26f}, tr = {.135f, .102f, .079f, .061f, .048f, .038f, .030f, .024f}; for (int k = 0; k < 8; k++) { float f = k / 7f; tail[k] = v(ta[k] * (1 - .10f * rest * f), .02f - (.10f + .25f * tl) * (float) Math.sin(f * 2.5) + (.04f + .19f * tl) * f * f + .05f * f * (float) Math.sin(t * 2.2 - f * 3) + .14f * f * f * dip, (.06f + .16f * tl) * f * f + (.10f + .04f * tl) * f * (float) Math.sin(t * 1.3 - f * 2.8), tr[k]); } tube(SKIN, .03f, tail);
+        drill(tail[6], tail[7]);
         float[] n1 = mix(v(.335f, .245f + nod, 0, .088f), v(.375f, .190f, 0, .086f), dip), n2 = mix(v(.375f, .360f + nod, 0, .075f), v(.475f, .185f, 0, .075f), dip), n3 = mix(v(.420f, .455f + nod, 0, .074f), v(.560f, .085f, 0, .074f), dip); // collo
         tube(SKIN, .04f, v(-.27f, .01f, 0, .145f), v(-.12f, .015f, 0, .150f + br), v(.04f, .020f, 0, .176f + br), v(.17f, .045f, 0, .165f), v(lerp(.27f, .275f, dip), lerp(.130f, .125f, dip), 0, .118f), n1, n2, n3);
         tube(BELLY, .035f, v(-.22f, -.050f, 0, .100f), v(-.10f, -.060f, 0, .108f), v(.04f, -.068f, 0, .124f), v(.17f, -.030f, 0, .122f), v(.285f, lerp(.070f, .060f, dip), 0, .084f), v(lerp(.360f, .378f, dip), lerp(.210f + nod, .150f, dip), 0, .061f), v(lerp(.405f, .450f, dip), lerp(.330f + nod, .140f, dip), 0, .050f), v(lerp(.440f, .525f, dip), lerp(.410f + nod, .060f, dip), 0, .044f));
         for (int k = -1; k <= 1; k += 2) { leg(k, rest, .018f * (float) Math.sin(t * 3.1 + k), true); leg(k, rest, .018f * (float) Math.sin(t * 2.7 + k), false); }
-        float[] sa = {.335f, .300f, .255f, .195f, .115f, .030f, -.060f, -.150f, -.240f}, su = {.395f, .315f, .235f, .185f, .185f, .185f, .165f, .150f, .140f}, ss = {.075f, .085f, .092f, .095f, .095f, .092f, .086f, .078f, .070f}; float[] da = {.555f, .470f, .360f}, du = {.155f, .250f, .260f}; for (int k = 0; k < 9; k++) spine(k < 3 ? lerp(sa[k], da[k], dip) : sa[k], k < 3 ? lerp(su[k] + (k < 2 ? nod : 0), du[k], dip) : su[k], ss[k], k < 3 ? lerp(1.1f, .5f, dip) : .8f); for (int k = 1; k < 7; k++) { float[] m = tail[k]; at(m[0], m[1], m[2]); float z9 = .062f - .007f * k; tube(SPINE, .005f, v(m[0] + .01f, m[1] + m[3] * .85f, m[2], z9 * .26f), v(m[0] - z9 * .7f, m[1] + m[3] + z9 * .75f, m[2], .003f)); }
+        float[] sa = {.335f, .300f, .255f, .195f, .115f, .030f, -.060f, -.150f, -.240f}, su = {.395f, .315f, .235f, .185f, .185f, .185f, .165f, .150f, .140f}, ss = {.075f, .085f, .092f, .095f, .095f, .092f, .086f, .078f, .070f}; float[] da = {.555f, .470f, .360f}, du = {.155f, .250f, .260f}; for (int k = 0; k < 9; k++) spine(k < 3 ? lerp(sa[k], da[k], dip) : sa[k], k < 3 ? lerp(su[k] + (k < 2 ? nod : 0), du[k], dip) : su[k], ss[k], k < 3 ? lerp(1.1f, .5f, dip) : .8f);
+        for (int k = 2; k < 13; k++) { float[] m = mix(tail[k / 2], tail[k / 2 + 1], k % 2 * .5f); float z9 = .050f - .0026f * k; tube(SPINE, .006f, v(m[0] + z9 * .45f, m[1] + m[3] * .80f, m[2], z9 * .30f), v(m[0] - z9 * .15f, m[1] + m[3] + z9 * .28f, m[2], z9 * .22f), v(m[0] - z9 * .85f, m[1] + m[3] + z9 * .62f, m[2], .003f)); } // piccole punte sul dorso della coda
         hx = lerp(.455f, .600f, dip); hu = lerp(.505f + nod, .110f, dip); hu -= sink(hx, hu); hc = (float) Math.cos(pitch); hs = (float) Math.sin(pitch); inHead = true; head(hx, hu); at(hx + .285f, hu - .075f, 0); mouth[0] = (P[0] - ox) / q; mouth[1] = (P[1] - oy) / q; inHead = false; float fold = rest * (1 - open) * (1 - .16f * crouch - .10f * run); fold = Math.max(fold, tuck); wing(-1, flap, fold); wing(1, flap, fold); shade(light, haze, mist, alpha);
     }
     boolean king; // il re folletto degli stendardi: corona di ferro, mantello e scettro
@@ -105,7 +106,7 @@ final class Drake {
     }
     /** Una pecora: batuffoli di lana, muso scuro, zampe corte. graze: bruca; air: in aria, con le zampe raccolte; nose: muso in su o in giù; sleepy: occhi chiusi. */
     void sheep(float s, float yawC, float yawN, int kind, float graze, float air, float nose, boolean sleepy, double t, int light, int haze, float mist) {
-        size(s); C = yawC; N = yawN; hx = 99; crouch = 0; run = 0; tilt = nose; rs = 0; int wool = kind == 1 ? GREY : WOOL; float br = .006f * (float) Math.sin(t * 2.1 + kind);
+        size(s); C = yawC; N = yawN; hx = 99; crouch = 0; run = 0; tilt = nose; rs = 0; int wool = WOOL; float br = .006f * (float) Math.sin(t * 2.1 + kind);
         for (int e = -1; e <= 1; e += 2) for (int k = -1; k <= 1; k += 2) { float a = e * .165f, fa = a + e * .11f * air, fu = -.435f + .10f * air; tube(FACE, .010f, v(a, -.20f, k * .105f, .050f), v(a + e * .02f * air, -.32f + .03f * air, k * .110f, .040f), v(fa, fu, k * .110f, .038f)); tube(INK, .006f, v(fa, fu - .010f, k * .110f, .041f), v(fa + .022f, fu - .014f, k * .110f, .036f)); }
         tube(wool, .03f, v(-.17f, -.10f, 0, .185f), v(0, -.095f + br, 0, .215f), v(.16f, -.085f, 0, .185f));
         for (int i = 0; i < 5; i++) for (int j = 0; j < 9; j++) { double an = Math.PI * 2 * (j + (i & 1) * .5) / 9; float a = -.27f + .135f * i, r = .205f * (float) Math.sqrt(Math.max(.12, 1 - (a / .37) * (a / .37))), b = .062f + .010f * ((i * 5 + j * 3) % 4) / 3f; ball(a + .018f * ((j * 7 + i) % 3 - 1), -.095f + br + r * (float) Math.sin(an) * .95f, r * (float) Math.cos(an), b, wool, 0, .016f); } // riccioli
@@ -128,12 +129,30 @@ final class Drake {
     private void head(float a, float u) {
         tube(SKIN, .022f, v(a - .030f, u + .005f, 0, .088f), v(a + .050f, u + .005f, 0, .086f), v(a + .120f, u - .028f, 0, .062f), v(a + .200f, u - .050f, 0, .050f), v(a + .262f, u - .058f, 0, .043f)); // cranio e muso
         float j = jaw * .135f; tube(BELLY, .012f, v(a + .010f, u - .070f, 0, .050f), v(a + .105f, u - .090f - j * .45f, 0, .042f), v(a + .178f, u - .100f - j * .9f, 0, .034f), v(a + .222f, u - .100f - j * 1.2f, 0, .026f)); // mandibola
+        mane(a, u);
         if (jaw > .1f) { tube(CAPE, .006f, v(a + .060f, u - .062f - j * .1f, 0, .040f), v(a + .140f, u - .080f - j * .40f, 0, .030f), v(a + .195f, u - .084f - j * .80f, 0, .016f)); for (int k = -1; k <= 1; k += 2) { tube(WOOL, .002f, v(a + .245f, u - .078f, k * .026f, .010f), v(a + .250f, u - .118f, k * .024f, .002f)); tube(WOOL, .002f, v(a + .205f, u - .085f - j * 1.05f, k * .022f, .009f), v(a + .208f, u - .050f - j * 1.05f, k * .020f, .002f)); } } // gola e zanne
         for (int k = -1; k <= 1; k += 2) { ball(a + .005f, u - .045f, k * .050f, .052f, SKIN, 0, .02f); ball(a + .255f, u - .036f, k * .022f, .024f, SKIN, 0, .012f);
             ball(a + .083f, u + .030f, k * .050f, .040f, blink ? SKIN : EYE, k, .002f); tube(SKIN, .006f, v(a + .020f, u + .066f, k * .068f, .020f), v(a + .075f, u + .070f, k * .068f, .021f), v(a + .135f, u + .042f, k * .046f, .015f)); tube(SKIN, .006f, v(a + .040f, u - .004f, k * .074f, .014f), v(a + .090f, u - .008f, k * .066f, .013f), v(a + .130f, u + .004f, k * .046f, .010f)); // arcata e palpebra
             tube(HORN, .008f, v(a - .030f, u + .060f, k * .050f, .036f), v(a - .100f, u + .125f, k * .075f, .030f), v(a - .195f, u + .165f, k * .105f, .020f), v(a - .290f, u + .225f, k * .120f, .005f));
             tube(SPINE, .006f, v(a - .045f, u - .015f, k * .075f, .024f), v(a - .110f, u - .005f, k * .125f, .014f), v(a - .170f, u + .015f, k * .160f, .003f)); tube(SPINE, .006f, v(a - .040f, u - .065f, k * .060f, .019f), v(a - .090f, u - .080f, k * .095f, .011f), v(a - .135f, u - .080f, k * .120f, .003f)); }
     }
+    /** La punta della coda: un corno d'oro un po' ricurvo, con una costa che gli gira attorno a spirale. */
+    private void drill(float[] from, float[] at) {
+        float dx = at[0] - from[0], dy = at[1] - from[1], n = (float) Math.sqrt(dx * dx + dy * dy) + 1e-6f; dx /= n; dy /= n; float l = .28f; int parts = 44; float[][] core = new float[6][], coil = new float[parts + 1][];
+        for (int i = 0; i <= 5 + parts + 1; i++) { boolean c = i <= 5; float g = c ? i / 5f : (i - 6) / (float) parts, bend = .060f * g * g, r = .050f * (float) Math.pow(1 - g, .85) * Math.min(1, .62f + 3.2f * g) + .003f, x = at[0] + dx * (l * g - .02f) - dy * bend, y = at[1] + dy * (l * g - .02f) + dx * bend; // la curva va verso l'alto, qualunque sia il verso della coda
+            if (dx < 0) { x += 2 * dy * bend; y -= 2 * dx * bend; } if (c) { core[i] = v(x, y, at[2], r * .86f); continue; } double w9 = g * 2 * Math.PI * 4.2; float up = r * .62f * (float) Math.cos(w9), side = r * .62f * (float) Math.sin(w9); coil[i - 6] = v(x - dy * up, y + dx * up, at[2] + side, r * .46f); }
+        tube(GOLD, .004f, core); tube(GOLD, .003f, coil);
+    }
+    /** La cresta dorata: quattro lame carnose dalla fronte alla nuca, unite alla base e piegate all'indietro come fiamme. */
+    private void mane(float a, float u) {
+        float[] from = {42, 74, 106, 138}, tall = {.150f, .240f, .275f, .200f}, wide = {.033f, .041f, .040f, .032f};
+        tube(GOLD, .014f, ridge(a, u, 28, .020f), ridge(a, u, 60, .034f), ridge(a, u, 95, .038f), ridge(a, u, 130, .034f), ridge(a, u, 162, .018f));
+        for (int j = 1; j <= 5; j++) { float h = .020f * j, r = .031f - .0035f * j, g = 3.2f * j; tube(GOLD, .014f, lift(a, u, 44 + g, r, h * .62f), lift(a, u, 66 + g, r, h), lift(a, u, 92 + g, r, h * 1.12f), lift(a, u, 118 + g, r, h * .98f), lift(a, u, 140 + g, r, h * .60f)); } // il velo che unisce le lame
+        for (int i = 0; i < 4; i++) { float[] b = ridge(a, u, from[i], wide[i]); float l = tall[i]; double d = Math.toRadians(from[i] - 4), m = Math.toRadians(from[i] + 14), e = Math.toRadians(from[i] + 44); float x1 = b[0] + l * .36f * (float) Math.cos(d), y1 = b[1] + l * .36f * (float) Math.sin(d), x2 = x1 + l * .34f * (float) Math.cos(m), y2 = y1 + l * .34f * (float) Math.sin(m);
+            tube(GOLD, .016f, b, v(x1, y1, 0, wide[i] * .80f), v(x2, y2, 0, wide[i] * .48f), v(x2 + l * .36f * (float) Math.cos(e), y2 + l * .36f * (float) Math.sin(e), 0, .003f)); }
+    }
+    private static float[] lift(float a, float u, float deg, float r, float h) { float[] o = ridge(a, u, deg, r); double d = Math.toRadians(deg + 6); o[0] += h * (float) Math.cos(d); o[1] += h * (float) Math.sin(d); return o; }
+    private static float[] ridge(float a, float u, float deg, float r) { double d = Math.toRadians(deg); return v(a - .012f + .080f * (float) Math.cos(d), u + .008f + .078f * (float) Math.sin(d), 0, r); }
     private static float near(float a, float b, float w) { float d = Math.abs(a - b) / w; return d >= 1 ? 0 : 1 - d * d; }
 
     private void shade(int light, int haze, float mist, float alpha) {
