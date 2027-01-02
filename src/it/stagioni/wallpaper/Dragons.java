@@ -27,7 +27,7 @@ final class Dragons {
         for (int k = 0; k < 70; k++) { float f = k / 69f, x = cx - U * (.05f * f + .16f * (float) Math.sin(f * 3.6f)), y = cy + (.855f * h - cy) * f, a = U * (.022f + .050f * f); p.setColor(Land.lerpColor(0xffcbb78e, 0xfff6f9fd, l.snow)); c.drawOval(new RectF(x - a, y - U * .009f, x + a, y + U * .009f), p); if (k % 3 == 0) { p.setColor(Land.lerpColor(0xffa58f68, 0xffdfe7f0, l.snow)); c.drawOval(new RectF(x - a * .55f, y - U * .004f, x + a * .1f, y + U * .004f), p); } } c.restore();
         for (int k = 0; k < 20; k++) { float fx = r.nextFloat(); if (fx > .11f && fx < .36f || fx > .32f && fx < .80f) continue; float y = l.ridge(2, fx) * h + U * (.01f + .04f * r.nextFloat()); if (k % 3 == 0) l.conifer(c, p, r, fx * w, y, U * .15f); else l.broadleaf(c, p, r, fx * w, y, U * (.09f + .04f * r.nextFloat())); }
         castle(l, c, p, cx, cy, U * .61f);
-        float gx = w * .215f, gy = .758f * h, s = U * .27f; arch(l, c, p, gx, gy, s); l.portal = new float[]{gx, gy, s};
+        float gx = w * .215f, gy = .758f * h, s = U * .18f; arch(l, c, p, gx, gy, s); l.portal = new float[]{gx, gy, s};
         l.isles = new Bitmap[3]; for (int k = 0; k < 3; k++) l.isles[k] = isle(l, k);
     }
     /** Chiazze d'erba chiare e scure, come un prato a scacchi tondi. */
