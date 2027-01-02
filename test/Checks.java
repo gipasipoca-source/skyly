@@ -283,4 +283,17 @@ public class Checks {
     for (int n = 0; n < 2; n++) { boolean night = n == 0; float was = 0; double lit = 0, from = -1, peak = -1; int times = 0; java.util.TreeSet<Long> gaps = new java.util.TreeSet<>(); for (int i = 0; i < 72000; i++) { double t = i * .05; float v = Scene.shine(t, night); assertTrue(v >= 0 && v <= 1); assertTrue("scatto a " + t, Math.abs(v - was) < (night ? .07f : .2f)); if (v > 0) lit += .05; if (v > .97f) { if (peak < 0 && t > 20) peak = t; } if (v > 0 && was == 0) { times++; if (from >= 0) gaps.add(Math.round(t - from)); from = t; } was = v; }
       System.out.println((night ? "notte" : "giorno") + ": " + times + " volte in un'ora, accesa " + Math.round(lit) + " s, intervalli " + gaps + ", al massimo a " + peak); assertTrue(night ? times > 110 && times < 200 : times > 60 && times < 120); assertTrue(gaps.size() > 8); assertTrue(night ? lit < 1600 : lit < 130); }
   }
+  /** L'Always on di Skyly: spento di base, mai a telefono non ancora bloccato, si ferma con poca batteria. */
+  @Test public void alwaysOn() {
+    android.content.Context c = RuntimeEnvironment.getApplication(); assertEquals(Aod.OFF, Aod.mode(c)); Aod.setMode(c, Aod.ALWAYS); assertEquals(Aod.ALWAYS, Aod.mode(c)); Aod.setMode(c, Aod.OFF);
+    assertFalse(Aod.may(Aod.OFF, true, 100, false)); assertTrue(Aod.may(Aod.CHARGING, true, 5, true)); assertFalse(Aod.may(Aod.CHARGING, false, 100, false)); assertTrue(Aod.may(Aod.ALWAYS, false, 16, false)); assertFalse(Aod.may(Aod.ALWAYS, false, 15, false)); assertFalse(Aod.may(Aod.ALWAYS, false, 80, true));
+    assertFalse(Aod.safe(true, false)); assertTrue(Aod.safe(true, true)); assertTrue(Aod.safe(false, false)); float was = 0; for (float lux : new float[]{0, 1, 10, 100, 1000, 40000}) { float g = Aod.glow(lux); assertTrue(g >= was && g > 0 && g <= .4f); was = g; } assertTrue(Aod.glow(0) < .03f);
+  }
+  /** Tutti gli sfondi si disegnano nell'Always on, e restano più scuri di metà. */
+  @Test public void alwaysOnTutti() throws Exception {
+    android.content.Context c = RuntimeEnvironment.getApplication(); Aod a = Robolectric.buildActivity(Aod.class, new android.content.Intent().putExtra("prova", true)).setup().get(); Aod.Board v = a.new Board(a); v.layout(0, 0, 360, 780); Bitmap sheet = Bitmap.createBitmap(360 * 6, 780 * 2, Bitmap.Config.ARGB_8888); Canvas all = new Canvas(sheet);
+    for (int k = 0; k < Land.NAMES.length; k++) { Weather.prefs(c).edit().putInt("scene", k).commit(); World w = new World(); w.tryElev = k % 2 == 0 ? 35. : -30.; w.tryDay = 190; w.tryCode = 1; Bitmap b = Bitmap.createBitmap(360, 780, Bitmap.Config.ARGB_8888); Canvas q = new Canvas(b); w.apply(c, v.scene); v.paint(q, .03f, 1798808400000L, 80, 1); for (int i = 0; i < 150 && !v.scene.ready(); i++) { Thread.sleep(100); v.paint(q, .2f, 1798808400000L, 80, 1); } assertTrue(v.scene.ready()); v.paint(q, 3, 1798808400000L, 80, 1);
+      long sum = 0; int lit = 0; for (int y = 400; y < 780; y += 4) for (int x = 0; x < 360; x += 4) { int g = b.getPixel(x, y) >> 8 & 255; sum += g; if (g > 12) lit++; } assertTrue(Land.NAMES[k] + " troppo chiaro", sum / (95f * 90) < 130); assertTrue(Land.NAMES[k] + " nero", lit > 300); all.drawBitmap(b, k % 6 * 360, k / 6 * 780, null); }
+    try (OutputStream f = new FileOutputStream("shots/aod.png")) { sheet.compress(Bitmap.CompressFormat.PNG, 90, f); } a.finish(); Weather.prefs(c).edit().clear().commit();
+  }
 }

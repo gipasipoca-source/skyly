@@ -10,7 +10,9 @@ import android.view.SurfaceHolder;
 
 public class StagioniService extends WallpaperService {
     /** Lo sfondo riparte con il telefono: qui si riprogramma il controllo degli aggiornamenti, che un riavvio cancella. */
-    @Override public void onCreate() { super.onCreate(); UpdateNotifier.sync(this); }
+    private Aod.Watch watch;
+    @Override public void onCreate() { super.onCreate(); UpdateNotifier.sync(this); watch = new Aod.Watch(this); }
+    @Override public void onDestroy() { watch.close(); super.onDestroy(); }
     @Override public Engine onCreateEngine() { return new E(); }
 
     /** Sfondi veri in funzione, anteprime escluse: alcuni telefoni (Xiaomi) non dicono all'app che lo sfondo è il suo. */

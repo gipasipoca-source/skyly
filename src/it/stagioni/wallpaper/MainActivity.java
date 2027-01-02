@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("tab", tab); }
     @Override public void onConfigurationChanged(android.content.res.Configuration c) { super.onConfigurationChanged(c); measureHead(); }
-    @Override protected void onResume() { super.onResume(); if (Look.of(this).signature() != look.signature()) { recreate(); return; } screenRate(); tick.run(); preview.invalidate(); updates.resume(); }
+    @Override protected void onResume() { super.onResume(); if (Look.of(this).signature() != look.signature()) { recreate(); return; } screenRate(); tick.run(); preview.invalidate(); updates.resume(); aodState(); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); updates.intent(i); }
     @Override protected void onStop() { super.onStop(); updates.stop(); }
     @Override protected void onPause() { super.onPause(); updates.pause(); preview.removeCallbacks(tick); }
@@ -149,11 +149,29 @@ public class MainActivity extends Activity {
         note(s, "Più sono, più il movimento è fluido e più lo sfondo usa batteria. 120 funziona solo se lo schermo arriva a 120 Hz ed è attivo nelle impostazioni del telefono."); ((LinearLayout.LayoutParams) s.getChildAt(s.getChildCount() - 1).getLayoutParams()).topMargin = px(12);
         toggle(s, "Ignora il risparmio energetico", World.keepFps(this), k -> World.setKeepFps(this, k));
         note(s, "Se è spento, con il risparmio energetico attivo lo sfondo scende a 10 fotogrammi. Se è acceso tiene quelli scelti sopra e usa più batteria.");
-        LinearLayout r = rows(p); row(r, "A schermo spento", false).setText("fermo");
+        aod(p); LinearLayout r;
         updates.card(p);
         heading(p, "Informazioni"); r = rows(p); row(r, "Dati meteo", false).setText("Open-Meteo.com, CC BY 4.0");  row(r, "Stazioni", false).setText("aviationweather.gov"); row(r, "Luci notturne", false).setText("NASA Earth Observatory");
         LinearLayout q = card(p); note(q, "Il luogo resta sul telefono. A Open-Meteo arrivano solo le coordinate, arrotondate a circa dieci chilometri, e il nome della città quando la cerchi. Ad aviationweather.gov, che dice se piove davvero alla stazione vicina, arriva solo la zona. A GitHub si chiede soltanto qual è l'ultima versione, senza inviare dati tuoi.");
         sostieni(p);
+    }
+
+    private LinearLayout aodAsk; private TextView aodWhy;
+    /** L'Always on di Skyly: la scelta, il permesso che serve e una prova. */
+    private void aod(LinearLayout p) {
+        heading(p, "Always on di Skyly"); LinearLayout a = card(p); label(a, "Sfondo animato a telefono bloccato"); ((LinearLayout.LayoutParams) a.getChildAt(0).getLayoutParams()).topMargin = 0;
+        seg(a, new String[]{"Spento", "In carica", "Sempre"}, 3, Aod.mode(this), i -> { Aod.setMode(this, i); aodState(); if (i != Aod.OFF && !Aod.allowed(this)) askOverlay(); });
+        note(a, "Quando lo schermo si spegne si apre una schermata scura con lo sfondo animato, l'ora e la data. Vale per tutti gli sfondi. Un tocco riporta alla schermata di blocco, il tasto di accensione la spegne. \"Sempre\" usa molta più batteria: si ferma sotto il 15% e con il risparmio energetico."); ((LinearLayout.LayoutParams) a.getChildAt(a.getChildCount() - 1).getLayoutParams()).topMargin = px(12);
+        aodAsk = column(); add(a, aodAsk, 12); aodWhy = text("", 13, look.text); aodWhy.setLineSpacing(0, 1.25f); add(aodAsk, aodWhy, 0); add(aodAsk, button("Dai il permesso", 1, v -> askOverlay()), 12);
+        add(a, button("Guarda com'è", 2, v -> startActivity(new Intent(this, Aod.class).putExtra("prova", true))), 12); aodState();
+    }
+    private void aodState() {
+        if (aodAsk == null) return; boolean on = Aod.mode(this) != Aod.OFF, ok = Aod.allowed(this), xiaomi = "xiaomi".equalsIgnoreCase(Build.MANUFACTURER); aodAsk.setVisibility(on && (!ok || xiaomi) ? View.VISIBLE : View.GONE); aodAsk.getChildAt(1).setVisibility(ok ? View.GONE : View.VISIBLE);
+        aodWhy.setText((ok ? "" : "Manca il permesso \"Mostra sopra altre app\": senza, Android non lascia aprire la schermata a telefono bloccato. ") + (xiaomi ? "Su Xiaomi servono anche \"Mostra sulla schermata di blocco\" e \"Apri nuove finestre in background\", fra le altre autorizzazioni dell'app." : ""));
+    }
+    private void askOverlay() {
+        try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + getPackageName()))); }
+        catch (ActivityNotFoundException e) { toast("Apri le impostazioni del telefono, poi App, Skyly, Mostra sopra altre app."); }
     }
 
     private void sostieni(LinearLayout p) { // come in Voltly: ultima scheda di Dettagli, due pulsanti affiancati

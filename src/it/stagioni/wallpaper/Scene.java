@@ -17,6 +17,7 @@ final class Scene {
     /** Schermata di blocco: il cielo dietro l'orologio, che è chiaro, si scurisce quanto basta per leggerlo. */
     volatile boolean locked; private float shade;
     /** Quando lo sfondo ricompare il velo c'è già, senza dissolvenza. */
+    boolean ready() { return land != null && land.kind == kind && fade >= 1; }
     void calmSky(boolean on) { locked = on; shade = on ? 1 : 0; }
 
     private int w, h; private float U;
