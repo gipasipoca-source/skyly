@@ -278,4 +278,9 @@ public class Checks {
     int n = 0; for (int i = 0; i < 2000; i++) if (World.drakeWins(d + i, 123456789L)) n++; System.out.println("vittorie del drago " + n + " su 2000"); assertTrue(n > 900 && n < 1100);
     Weather.prefs(c).edit().clear().commit(); Scene.fought = -1; World.duel(c, s, two + 6 * h); assertFalse(s.flagDrake); assertFalse(s.wanted); Weather.prefs(c).edit().clear().commit(); TimeZone.setDefault(z); s.close();
   }
+  /** La gemma del portale: di notte si accende ogni tanto, piano e a intervalli diversi; di giorno molto meno. */
+  @Test public void gemmaDelPortale() {
+    for (int n = 0; n < 2; n++) { boolean night = n == 0; float was = 0; double lit = 0, from = -1, peak = -1; int times = 0; java.util.TreeSet<Long> gaps = new java.util.TreeSet<>(); for (int i = 0; i < 72000; i++) { double t = i * .05; float v = Scene.shine(t, night); assertTrue(v >= 0 && v <= 1); assertTrue("scatto a " + t, Math.abs(v - was) < (night ? .07f : .2f)); if (v > 0) lit += .05; if (v > .97f) { if (peak < 0 && t > 20) peak = t; } if (v > 0 && was == 0) { times++; if (from >= 0) gaps.add(Math.round(t - from)); from = t; } was = v; }
+      System.out.println((night ? "notte" : "giorno") + ": " + times + " volte in un'ora, accesa " + Math.round(lit) + " s, intervalli " + gaps + ", al massimo a " + peak); assertTrue(night ? times > 110 && times < 200 : times > 60 && times < 120); assertTrue(gaps.size() > 8); assertTrue(night ? lit < 1600 : lit < 130); }
+  }
 }
