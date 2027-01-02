@@ -71,7 +71,7 @@ final class Updates {
 
     // --- novità: una finestra sola dopo l'aggiornamento, mai alla prima installazione
     static final String[] NEWS = {
-        "Draghi: il portale magico è più piccolo, in proporzione col castello."};
+        "Draghi: l'interno del portale è meno luminoso e segue l'ora del giorno, con le stelle di notte. La sua gemma ogni tanto brilla, soprattutto al buio."};
     static boolean newsDue(Context c) { PackageInfo i = self(c); return i.firstInstallTime != i.lastUpdateTime && prefs(c).getLong("news", 0) < code(c); }
     static void newsShown(Context c) { prefs(c).edit().putLong("news", code(c)).apply(); }
 }
