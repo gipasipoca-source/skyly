@@ -71,8 +71,7 @@ final class Updates {
 
     // --- novità: una finestra sola dopo l'aggiornamento, mai alla prima installazione
     static final String[] NEWS = {
-        "Draghi: la sfida delle 14:00 è molto più combattuta. Magie, schivate, una carica, colpi di scettro e di coda, palle di fuoco dall'alto e un'esplosione finale.",
-        "Draghi: il re folletto adesso esce dal portone del castello e resta sempre della stessa grandezza."};
+        "Draghi: il portale magico è più piccolo, in proporzione col castello."};
     static boolean newsDue(Context c) { PackageInfo i = self(c); return i.firstInstallTime != i.lastUpdateTime && prefs(c).getLong("news", 0) < code(c); }
     static void newsShown(Context c) { prefs(c).edit().putLong("news", code(c)).apply(); }
 }
